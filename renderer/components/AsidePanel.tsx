@@ -19,7 +19,8 @@ export const AsidePanel = ({ className, children }: AsidePanelProps) => {
   return (
     <aside
       className={chainClassNames(
-        'h-full border-r border-line-200 transition-[width] duration-300 overflow-hidden relative',
+        'h-full transition-[width] duration-300 overflow-hidden relative',
+        asideShow ? 'border-r border-line-200' : 'border-none',
         className
       )}
       style={{
@@ -32,7 +33,8 @@ export const AsidePanel = ({ className, children }: AsidePanelProps) => {
       {asideShow && (
         <div className="absolute right-0 top-0 h-full w-1">
           <ResizeDivider
-            closeFit="left"
+            side="left"
+            lineSize={{ active: 6 }}
             defaultSize={asideWidth}
             minSize={asideWidthScope[0]}
             maxSize={asideWidthScope[1]}

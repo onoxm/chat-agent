@@ -1,5 +1,4 @@
-import { useTruncated } from '@/hooks'
-import { chainClassNames, Tooltip } from 'ono-react-element'
+import { chainClassNames, Tooltip, useTruncated } from 'ono-react-element'
 
 interface Conversation {
   id: string
@@ -35,20 +34,20 @@ export const ConversationGroup = ({
           <Tooltip key={id} content={title} disabled={!truncated}>
             <button
               type="button"
-              aria-current={active ? "page" : undefined}
+              aria-current={active ? 'page' : undefined}
               className={chainClassNames(
-                "flex h-[34px] items-center justify-between gap-1.5 rounded-[8px] px-2 text-left transition-colors",
+                'flex h-[34px] items-center justify-between gap-1.5 rounded-[8px] px-2 text-left transition-colors',
                 active
-                  ? "bg-brand-soft font-500 shadow-[inset_2px_0_0_var(--color-brand-solid)]"
-                  : "hover:bg-surface-subtle",
+                  ? 'bg-brand-soft font-500 shadow-[inset_2px_0_0_var(--color-brand-solid)]'
+                  : 'hover:bg-surface-subtle'
               )}
               onClick={() => onClick(id)}
             >
               <span
                 ref={ref}
                 className={chainClassNames(
-                  "flex-1 min-w-0 text-start truncate text-[12.5px]",
-                  active ? "text-brand-700" : "text-ink-700",
+                  'flex-1 min-w-0 text-start truncate text-[12.5px]',
+                  active ? 'text-brand-700' : 'text-ink-700'
                 )}
               >
                 {title}
@@ -57,8 +56,8 @@ export const ConversationGroup = ({
               {time && (
                 <span
                   className={chainClassNames(
-                    "shrink-0 text-[10px] tabular-nums",
-                    active ? "text-brand-700" : "text-ink-400",
+                    'shrink-0 text-[10px] tabular-nums',
+                    active ? 'text-brand-700' : 'text-ink-400'
                   )}
                 >
                   {time}
@@ -66,7 +65,7 @@ export const ConversationGroup = ({
               )}
             </button>
           </Tooltip>
-        );
+        )
       })}
     </div>
   )

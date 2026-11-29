@@ -40,7 +40,7 @@ export const exportConfig = {
 
     const options = {
       title: '导出配置',
-      defaultPath: path.join(dir || app.getPath('documents'), 'config.json'),
+      defaultPath: path.join(dir || app.getPath('desktop'), 'config.json'),
       filters: [{ name: 'JSON', extensions: ['json'] }]
     }
 

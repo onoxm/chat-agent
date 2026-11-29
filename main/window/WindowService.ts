@@ -53,10 +53,6 @@ export class WindowService {
       win.webContents.ipc.handle(channel, handle)
     )
 
-    win.on('close', () => {
-      this.#windows.delete(windowName)
-    })
-
     // 窗口最大化状态变化时同步给渲染进程，用于维护 URL 上的 maximized 参数
     const sendMaximized = (maximized: boolean) =>
       win.webContents.send(CHANNELS.ON_WINDOW_STATE, {
@@ -69,6 +65,10 @@ export class WindowService {
 
     win.once('ready-to-show', () => {
       win.show()
+    })
+
+    win.once('close', () => {
+      this.#windows.delete(windowName)
     })
 
     return win

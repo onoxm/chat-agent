@@ -1,18 +1,8 @@
-import { ChatOllama } from '@langchain/ollama'
 import { ChatOpenAI } from '@langchain/openai'
 import { AgentOptions } from '@types'
 
 export const createModel = (option: Omit<AgentOptions, 'messages'>) => {
-  return option.apiKey === ''
-    ? createOllamaModel(option.model)
-    : createOpenAIModel(option)
-}
-
-const createOllamaModel = (model: string) => {
-  return new ChatOllama({
-    model,
-    temperature: 0.5
-  })
+  return createOpenAIModel(option)
 }
 
 const createOpenAIModel = ({

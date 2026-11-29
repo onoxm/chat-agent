@@ -15,15 +15,11 @@ export default () => {
     >
       <HeadBar />
 
-      {location.pathname !== '/settings' ? (
-        <div className="flex flex-1 overflow-hidden">
-          <NavBar />
+      <div className="flex flex-1 overflow-hidden">
+        {!location.pathname.includes('/settings') && <NavBar />}
 
-          <Outlet />
-        </div>
-      ) : (
         <Outlet />
-      )}
+      </div>
     </div>
   )
 }

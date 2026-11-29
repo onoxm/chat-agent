@@ -3,8 +3,8 @@ import { windowManager } from '@main/window'
 export const createSettingsWindow = () => {
   const settingsWin = windowManager.create({
     windowName: 'settings',
-    width: 800,
-    height: 600,
+    width: 920,
+    height: 700,
     minWidth: 800,
     minHeight: 600
   })

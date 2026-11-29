@@ -26,20 +26,19 @@ export const HeadBar = () => {
   const windowAction = window.api.windowAction
 
   const windowBtnList = useMemo<HeaderIconInfo[]>(() => {
-    const alwaysOnTopArr =
-      location.pathname === '/settings'
-        ? []
-        : [
-            {
-              action: WindowAction.AlwaysOnTop,
-              Icon: ({ size }) =>
-                alwaysOnTop ? (
-                  <PushPinSimpleIcon size={size} />
-                ) : (
-                  <PushPinSimpleSlashIcon size={size} />
-                )
-            } as HeaderIconInfo
-          ]
+    const alwaysOnTopArr = location.pathname.includes('/settings')
+      ? []
+      : [
+          {
+            action: WindowAction.AlwaysOnTop,
+            Icon: ({ size }) =>
+              alwaysOnTop ? (
+                <PushPinSimpleIcon size={size} />
+              ) : (
+                <PushPinSimpleSlashIcon size={size} />
+              )
+          } as HeaderIconInfo
+        ]
 
     return [
       ...alwaysOnTopArr,

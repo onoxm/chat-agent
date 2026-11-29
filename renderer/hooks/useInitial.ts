@@ -21,7 +21,7 @@ export const useInitial = () => {
     const windowName = (new URLSearchParams(location.search).get('window') ??
       'main') as string
     if (windowName === 'main') return navigate('/chat/new')
-    navigate(`/${windowName}`)
+    else if (windowName === 'settings') navigate('/settings/common')
   }
 
   const { cycleTheme } = useTheme({
