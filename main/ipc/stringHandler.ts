@@ -1,11 +1,11 @@
 import { CHANNELS } from '@types'
-import { type IpcMainInvokeEvent } from 'electron'
 import {
   createCipheriv,
   createDecipheriv,
   randomBytes,
   scrypt
 } from 'node:crypto'
+import { defineInvokeAction } from './define'
 
 const VERSION = 'v1'
 const SALT_LEN = 16
@@ -22,9 +22,10 @@ const deriveKey = (password: string, salt: Buffer) =>
     )
   )
 
-export const encryptStr = {
-  channel: CHANNELS.ENCRYPT_STR,
-  handle: async (_: IpcMainInvokeEvent, password: string, str: string) => {
+export const encryptStr = defineInvokeAction(
+  CHANNELS.ENCRYPT_STR,
+  'settings',
+  async (_, password, str) => {
     if (!str) return ''
 
     const salt = randomBytes(SALT_LEN)
@@ -42,11 +43,12 @@ export const encryptStr = {
       .map(part => (typeof part === 'string' ? part : part.toString('base64')))
       .join(':')
   }
-}
+)
 
-export const decryptStr = {
-  channel: CHANNELS.DECRYPT_STR,
-  handle: async (_: IpcMainInvokeEvent, password: string, str: string) => {
+export const decryptStr = defineInvokeAction(
+  CHANNELS.DECRYPT_STR,
+  'global',
+  async (_, password, str) => {
     if (!str) return ''
 
     const [version, saltB64, ivB64, tagB64, cipherB64] = str.split(':')
@@ -73,4 +75,4 @@ export const decryptStr = {
       throw new Error('密码错误或密文已损坏')
     }
   }
-}
+)

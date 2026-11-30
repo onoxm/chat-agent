@@ -1,14 +1,15 @@
 import { createSettingsWindow } from '@main/window'
-import { CHANNELS, type WindowName } from '@types'
-import { IpcMainEvent } from 'electron'
+import { CHANNELS } from '@types'
+import { defineSendAction } from './define'
 
-export const createWindow = {
-  channel: CHANNELS.CREATE_WINDOW,
-  handle: (_: IpcMainEvent, windowName: WindowName) => {
+export const createWindow = defineSendAction(
+  CHANNELS.CREATE_WINDOW,
+  'global',
+  (_, windowName) => {
     switch (windowName) {
       case 'settings':
         createSettingsWindow()
         break
     }
   }
-}
+)

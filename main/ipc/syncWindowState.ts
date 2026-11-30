@@ -1,37 +1,28 @@
 import { windowManager } from '@main/window'
-import { CHANNELS, type CommunicationType, type WindowName } from '@types'
-import {
-  BrowserWindow,
-  type IpcMainEvent,
-  type IpcMainInvokeEvent
-} from 'electron'
+import { CHANNELS } from '@types'
+import { BrowserWindow } from 'electron'
+import { defineInvokeAction, defineSendAction } from './define'
 
-export const syncWindowState = {
-  channel: CHANNELS.SEND_WINDOW_STATE,
-  handle: (
-    _: IpcMainEvent,
-    targetWindow: WindowName | 'all',
-    type: CommunicationType,
-    state: any
-  ) => {
+export const syncWindowState = defineSendAction(
+  CHANNELS.SEND_WINDOW_STATE,
+  'global',
+  (_, targetWindow, type, data) => {
     if (targetWindow === 'all')
       return windowManager.getAllWindows().forEach(window => {
-        window.webContents.send(CHANNELS.ON_WINDOW_STATE, {
-          type,
-          data: state
-        })
+        window.webContents.send(CHANNELS.ON_WINDOW_STATE, { type, data })
       })
 
     if (!windowManager.hasWindow(targetWindow)) return
     windowManager
       .getWindow(targetWindow)!
-      .webContents.send(CHANNELS.ON_WINDOW_STATE, { type, data: state })
+      .webContents.send(CHANNELS.ON_WINDOW_STATE, { type, data })
   }
-}
+)
 
-export const getCurrentWindowState = {
-  channel: CHANNELS.GET_CURRENT_WINDOW_STATE,
-  handle: (event: IpcMainInvokeEvent, state: string) => {
+export const getCurrentWindowState = defineInvokeAction(
+  CHANNELS.GET_CURRENT_WINDOW_STATE,
+  'global',
+  (event, state) => {
     const win = BrowserWindow.fromWebContents(event.sender)
 
     switch (state) {
@@ -39,4 +30,4 @@ export const getCurrentWindowState = {
         return win?.isMaximized()
     }
   }
-}
+)

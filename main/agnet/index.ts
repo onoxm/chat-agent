@@ -4,14 +4,10 @@ import {
   SystemMessagePromptTemplate
 } from '@langchain/core/prompts'
 import { StateGraph } from '@langchain/langgraph'
-import {
-  CHANNELS,
-  type ChatRequestOptions,
-  type ChatStreamPayload
-} from '@types'
-import type { IpcMainEvent } from 'electron'
+import { CHANNELS, type ChatStreamPayload } from '@types'
 import { AIMessage, BaseMessage, HumanMessage } from 'langchain'
 import { z } from 'zod/v4'
+import { defineSendAction } from '../ipc/define'
 import { createModel } from './agent'
 
 const schema = z.object({
@@ -21,14 +17,29 @@ const schema = z.object({
 
 type TState = z.infer<typeof schema>
 
-export const chatWithAgent = {
-  channel: CHANNELS.CHAT_WITH_AGENT,
-  handle: async (
-    event: IpcMainEvent,
-    { messages, requestId, ...rest }: ChatRequestOptions
-  ) => {
+/** 正在进行的流式请求，用于响应渲染进程的取消操作 */
+const controllers = new Map<string, AbortController>()
+
+export const cancelChat = defineSendAction(
+  CHANNELS.CHAT_ABORT,
+  'main',
+  (_, requestId) => {
+    controllers.get(requestId)?.abort()
+  }
+)
+
+export const chatWithAgent = defineSendAction(
+  CHANNELS.CHAT_WITH_AGENT,
+  'main',
+  async (event, { messages, requestId, ...rest }) => {
     const send = (payload: ChatStreamPayload) =>
       event.sender.send(CHANNELS.CHAT_WITH_AGENT_STREAM, payload)
+
+    const controller = new AbortController()
+    controllers.set(requestId, controller)
+
+    // 窗口被关闭时一并中断推理，避免无人消费的请求继续占用算力
+    event.sender.once('destroyed', () => controller.abort())
 
     try {
       const pt = ChatPromptTemplate.fromMessages([
@@ -41,9 +52,12 @@ export const chatWithAgent = {
       const chain = pt.pipe(createModel(rest))
 
       async function llmNode(state: TState) {
-        const stream = await chain.stream({
-          messages: state.messages
-        })
+        const stream = await chain.stream(
+          {
+            messages: state.messages
+          },
+          { signal: controller.signal }
+        )
 
         let fullText = ''
 
@@ -74,13 +88,20 @@ export const chatWithAgent = {
         )
       })
 
+      // 用户主动取消时不再回传任何事件
+      if (controller.signal.aborted) return
+
       send({ requestId, type: 'done' })
     } catch (error) {
+      if (controller.signal.aborted) return
+
       send({
         requestId,
         type: 'error',
         message: error instanceof Error ? error.message : String(error)
       })
+    } finally {
+      controllers.delete(requestId)
     }
   }
-}
+)

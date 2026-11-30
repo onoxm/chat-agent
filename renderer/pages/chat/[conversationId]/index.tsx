@@ -26,6 +26,16 @@ export default () => {
   // 保存最新路由 id：从 "new" 跳转到真实 id 时，回调里捕获的 conversationId 仍是旧值
   const conversationIdRef = useRef(conversationId)
   conversationIdRef.current = conversationId
+  // 组件卸载时取消流式监听，避免回调打到已卸载的组件
+  const cancelStreamRef = useRef<(() => void) | null>(null)
+
+  useEffect(
+    () => () => {
+      cancelStreamRef.current?.()
+      cancelStreamRef.current = null
+    },
+    []
+  )
 
   const handleSendMessage = async () => {
     if (!value || isStreaming || !conversationId) return
@@ -44,7 +54,8 @@ export default () => {
     setMessages([...currentMessages, { role: 'assistant', content: '' }])
     setIsStreaming(true)
 
-    window.api.chatWithAgent(
+    cancelStreamRef.current?.()
+    cancelStreamRef.current = window.api.chatWithAgent(
       {
         model: model.label,
         url: model.url,

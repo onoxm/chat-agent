@@ -10,7 +10,15 @@ import { FuseV1Options, FuseVersion } from '@electron/fuses'
 const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
-    extraResource: [`${import.meta.dirname}/public`]
+    extraResource: [`${import.meta.dirname}/public`],
+    // 打包时 @electron/packager 会从 GitHub 拉取 Electron 压缩包和 SHASUMS256.txt，
+    // 国内网络下会直接 fetch failed，这里改用 npmmirror 镜像（.npmrc 里的
+    // electron_mirror 只对 npm/pnpm 安装脚本生效，forge 打包不会读取）
+    download: {
+      mirrorOptions: {
+        mirror: 'https://npmmirror.com/mirrors/electron/'
+      }
+    }
   },
   rebuildConfig: {},
   makers: [

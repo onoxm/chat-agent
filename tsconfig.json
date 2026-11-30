@@ -29,8 +29,6 @@
     "types/**/*",
     "*.ts",
     "*.mts",
-    "utils/index.ts",
-    "utils/resolvePath.ts",
-    "utils/stringEncrypt.ts"
+    "utils/**/*",
   ]
 }

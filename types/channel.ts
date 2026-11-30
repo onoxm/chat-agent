@@ -4,6 +4,7 @@ export const CHANNELS = {
 
   CHAT_WITH_AGENT: 'chat-with-agent',
   CHAT_WITH_AGENT_STREAM: 'chat-with-agent-stream',
+  CHAT_ABORT: 'chat-abort',
 
   CREATE_WINDOW: 'create-window',
 
@@ -15,4 +16,4 @@ export const CHANNELS = {
 
   IMPORT_CONFIG: 'import-config',
   EXPORT_CONFIG: 'export-config'
-}
+} as const

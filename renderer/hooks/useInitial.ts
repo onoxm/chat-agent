@@ -1,6 +1,6 @@
 import { event } from '@/event'
 import { useStore } from '@/store'
-import { CHANNELS, WindowAction } from '@types'
+import { CHANNELS, InitialStateType, WindowAction } from '@types'
 import { useTheme } from 'ono-react-element'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -31,11 +31,15 @@ export const useInitial = () => {
   })
 
   useEffect(() => {
-    window.api.onState(CHANNELS.ON_WINDOW_STATE, ({ type, data }) =>
-      useStore.setState({ [type]: data })
+    const unsubscribe = window.api.onState(
+      CHANNELS.ON_WINDOW_STATE,
+      ({ type, data }) =>
+        useStore.setState({ [type]: data } as Partial<InitialStateType>)
     )
 
     redirectWindow()
+
+    return unsubscribe
   }, [])
 
   useEffect(() => {

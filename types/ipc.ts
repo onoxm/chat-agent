@@ -1,0 +1,133 @@
+import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron'
+import type { InitialStateType } from '@/store'
+import type { AgentOptions, ChatRequestOptions } from './agent'
+import { CHANNELS } from './channel'
+import type { CommunicationPayload, CommunicationType } from './communication'
+import type { ModelInfo } from './model'
+import type { WindowAction } from './window-action'
+import type { WindowName } from './window-name'
+
+/** 渲染进程 invoke（有返回值）的通道契约，键直接引用 CHANNELS */
+export type IpcInvokeMap = {
+  [CHANNELS.GET_CURRENT_WINDOW_STATE]: {
+    args: [state: 'maximized']
+    result: boolean | undefined
+  }
+  [CHANNELS.ENCRYPT_STR]: {
+    args: [password: string, str: string]
+    result: string
+  }
+  [CHANNELS.DECRYPT_STR]: {
+    args: [password: string, str: string]
+    result: string
+  }
+  [CHANNELS.IMPORT_CONFIG]: {
+    args: []
+    result: ModelInfo[] | null
+  }
+  [CHANNELS.EXPORT_CONFIG]: {
+    args: [dir: string, config: unknown]
+    result: string
+  }
+}
+
+/** 渲染进程 send（无返回值）的通道契约，键直接引用 CHANNELS */
+export type IpcSendMap = {
+  [CHANNELS.WINDOW_ACTION]: {
+    args: [action: WindowAction, state?: boolean]
+  }
+  [CHANNELS.CREATE_WINDOW]: {
+    args: [windowName: WindowName]
+  }
+  [CHANNELS.SEND_WINDOW_STATE]: {
+    args: [
+      target: WindowName | 'all',
+      type: CommunicationType,
+      data: InitialStateType[CommunicationType]
+    ]
+  }
+  [CHANNELS.CHAT_WITH_AGENT]: {
+    args: [options: ChatRequestOptions]
+  }
+  [CHANNELS.CHAT_ABORT]: {
+    args: [requestId: string]
+  }
+}
+
+/** 主进程 → 渲染进程的推送通道 */
+export type IpcEventChannel =
+  | typeof CHANNELS.ON_WINDOW_STATE
+  | typeof CHANNELS.CHAT_WITH_AGENT_STREAM
+
+export type IpcInvokeChannel = keyof IpcInvokeMap
+export type IpcSendChannel = keyof IpcSendMap
+
+/** 通道归属的窗口分组 */
+export type IpcScope = 'global' | 'main' | 'settings'
+
+export type IpcInvokeActionOf<C extends IpcInvokeChannel> = {
+  mode: 'invoke'
+  scope: IpcScope
+  channel: C
+  handle: (
+    event: IpcMainInvokeEvent,
+    ...args: IpcInvokeMap[C]['args']
+  ) => IpcInvokeMap[C]['result'] | Promise<IpcInvokeMap[C]['result']>
+}
+
+export type IpcSendActionOf<C extends IpcSendChannel> = {
+  mode: 'send'
+  scope: IpcScope
+  channel: C
+  handle: (event: IpcMainEvent, ...args: IpcSendMap[C]['args']) => void
+}
+
+export type AnyIpcInvokeAction = {
+  [C in IpcInvokeChannel]: IpcInvokeActionOf<C>
+}[IpcInvokeChannel]
+
+export type AnyIpcSendAction = {
+  [C in IpcSendChannel]: IpcSendActionOf<C>
+}[IpcSendChannel]
+
+export type AnyIpcAction = AnyIpcInvokeAction | AnyIpcSendAction
+
+/** 已完成分组的注册表：on 对应 ipcMain.on，handle 对应 ipcMain.handle */
+export interface IpcMainActions {
+  on: AnyIpcSendAction[]
+  handle: AnyIpcInvokeAction[]
+}
+
+export type IpcActions = Record<IpcScope, IpcMainActions>
+
+/** preload 通过 contextBridge 暴露给渲染进程的 API */
+export interface ElectronAPI {
+  windowAction: (action: WindowAction, state?: boolean) => void
+  createWindow: (windowName: WindowName) => void
+  sendState: <T extends CommunicationType>(
+    target: WindowName | 'all',
+    type: T,
+    data: InitialStateType[T]
+  ) => void
+  getCurrentWindowState: (state: 'maximized') => Promise<boolean | undefined>
+
+  encryptStr: (password: string, str: string) => Promise<string>
+  decryptStr: (password: string, str: string) => Promise<string>
+
+  importConfig: () => Promise<ModelInfo[] | null>
+  exportConfig: (dir: string, config: unknown) => Promise<string>
+
+  /** 订阅主进程推送，返回取消订阅函数 */
+  onState: (
+    channel: IpcEventChannel,
+    callback: (payload: CommunicationPayload) => void
+  ) => () => void
+
+  /** 发起流式对话，返回取消函数（停止监听，不会再触发回调） */
+  chatWithAgent: (
+    options: AgentOptions,
+    onChunk: (content: string) => void,
+    onDone?: () => void,
+    onError?: (message: string) => void
+  ) => () => void
+}

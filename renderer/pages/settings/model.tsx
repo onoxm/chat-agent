@@ -1,4 +1,5 @@
 import { ModelCard } from '@/components'
+import { isSameModel } from '@/components/modelDisplay'
 import { useStore } from '@/store'
 import {
   CpuIcon,
@@ -9,6 +10,7 @@ import {
 } from '@phosphor-icons/react'
 import { ModelInfo } from '@types'
 import { chainClassNames, toast } from 'ono-react-element'
+import { useEffect, useRef } from 'react'
 
 const buttonClass =
   'flex h-8 items-center gap-1.5 px-2.5 rounded-[9px] border border-line-200 bg-surface-base text-[12px] font-500 text-ink-700 cursor-pointer transition-colors hover:border-line-300 hover:bg-surface-subtle'
@@ -17,26 +19,77 @@ const primaryButtonClass =
   'flex h-8 items-center gap-1.5 px-3 rounded-[9px] bg-brand-solid text-on-brand text-[12px] font-600 cursor-pointer shadow-sendButton transition-colors hover:bg-brand-solid-hover'
 
 export default () => {
-  const { modelList, encryptionPassphrase } = useStore([
+  const { modelList, encryptionPassphrase, defaultModel } = useStore([
     'modelList',
-    'encryptionPassphrase'
+    'encryptionPassphrase',
+    'defaultModel'
   ])
 
+  const broadcastTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const pendingDefault = useRef<ModelInfo | null>(null)
+
+  useEffect(() => () => clearTimeout(broadcastTimer.current), [])
+
+  // 输入类修改做防抖，避免每个按键都向主窗口广播一次
+  const sendModelList = (list: ModelInfo[], immediate = false) => {
+    clearTimeout(broadcastTimer.current)
+
+    if (immediate) {
+      window.api.sendState('main', 'modelList', list)
+      return
+    }
+
+    broadcastTimer.current = setTimeout(() => {
+      window.api.sendState('main', 'modelList', list)
+
+      // 默认模型随输入一起改动时，合并到同一次广播里
+      if (pendingDefault.current) {
+        window.api.sendState('main', 'defaultModel', pendingDefault.current)
+        pendingDefault.current = null
+      }
+    }, 300)
+  }
+
+  const setDefaultModel = (model: ModelInfo) => {
+    if (!model.label) return
+
+    useStore.setState({ defaultModel: model })
+    window.api.sendState('main', 'defaultModel', model)
+    toast.success('已设为默认模型')
+  }
+
   const updateModel = (modelInfo: Partial<ModelInfo>, index: number) => {
+    const prev = modelList[index]
+    const merged = { ...prev, ...modelInfo }
+
     const newModelList = [...modelList]
-    newModelList[index] = { ...newModelList[index], ...modelInfo }
+    newModelList[index] = merged
 
     useStore.setState({ modelList: newModelList })
-    window.api.sendState('main', 'modelList', newModelList)
+
+    // 修改的正是默认模型时，让默认配置跟随更新
+    if (isSameModel(prev, defaultModel)) {
+      useStore.setState({ defaultModel: merged })
+      pendingDefault.current = merged
+    }
+
+    sendModelList(newModelList)
   }
 
   const deleteModel = (index: number) => {
+    const removed = modelList[index]
     const newModelList = modelList.filter((_, i) => i !== index)
 
     useStore.setState({ modelList: newModelList })
-    window.api.sendState('main', 'modelList', newModelList)
+    sendModelList(newModelList, true)
 
-    if (!newModelList.length) window.api.sendState('main', 'defaultModel', {})
+    // 删除的正是默认模型时清空默认配置
+    if (isSameModel(removed, defaultModel)) {
+      const emptyModel = { label: '', url: '', apiKey: '' }
+
+      useStore.setState({ defaultModel: emptyModel })
+      window.api.sendState('main', 'defaultModel', emptyModel)
+    }
   }
 
   const addModel = () => {
@@ -49,19 +102,28 @@ export default () => {
     const newModelList = [...modelList, { label: '', url: '', apiKey: '' }]
 
     useStore.setState({ modelList: newModelList })
-    window.api.sendState('main', 'modelList', newModelList)
+    sendModelList(newModelList, true)
   }
 
   const importModels = async () => {
-    const imported = (await window.api.importConfig()) as unknown as
-      | ModelInfo[]
-      | null
+    try {
+      const imported = await window.api.importConfig()
 
-    if (!imported) return
+      if (!imported) return
 
-    useStore.setState({ modelList: imported })
-    window.api.sendState('main', 'modelList', imported)
-    toast.success('导入成功')
+      useStore.setState({ modelList: imported })
+      sendModelList(imported, true)
+
+      // 尚未设置默认模型时，导入后默认使用第一个
+      if (!defaultModel.label && imported.length) {
+        useStore.setState({ defaultModel: imported[0] })
+        window.api.sendState('main', 'defaultModel', imported[0])
+      }
+
+      toast.success('导入成功')
+    } catch {
+      toast.error('导入失败：配置文件格式不正确')
+    }
   }
 
   const exportModels = async () => {
@@ -124,14 +186,16 @@ export default () => {
         </div>
       ) : (
         <div className="flex flex-col gap-2.5">
-          {modelList.map(({ label, url, apiKey }, i) => (
+          {modelList.map((model, i) => (
             <ModelCard
               key={i}
-              label={label}
-              url={url}
-              apiKey={apiKey}
+              label={model.label}
+              url={model.url}
+              apiKey={model.apiKey}
               password={encryptionPassphrase}
-              updateModel={model => updateModel(model, i)}
+              isDefault={isSameModel(model, defaultModel)}
+              updateModel={modelInfo => updateModel(modelInfo, i)}
+              onSetDefault={() => setDefaultModel(model)}
               deleteModel={() => deleteModel(i)}
             />
           ))}

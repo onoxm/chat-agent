@@ -1,17 +1,18 @@
-import { CHANNELS } from '@types'
-import {
-  app,
-  BrowserWindow,
-  dialog,
-  type IpcMainInvokeEvent,
-  type OpenDialogOptions
-} from 'electron'
+import { CHANNELS, type ModelInfo } from '@types'
+import { app, BrowserWindow, dialog, type OpenDialogOptions } from 'electron'
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { z } from 'zod/v4'
+import { defineInvokeAction } from './define'
 
-export const importConfig = {
-  channel: CHANNELS.IMPORT_CONFIG,
-  handle: async (event: IpcMainInvokeEvent) => {
+const modelListSchema = z.array(
+  z.object({ label: z.string(), url: z.string(), apiKey: z.string() })
+)
+
+export const importConfig = defineInvokeAction(
+  CHANNELS.IMPORT_CONFIG,
+  'settings',
+  async event => {
     const win = BrowserWindow.fromWebContents(event.sender)
 
     const options: OpenDialogOptions = {
@@ -29,20 +30,32 @@ export const importConfig = {
 
     const content = await readFile(filePaths[0], 'utf8')
 
-    return JSON.parse(content)
-  }
-}
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(content)
+    } catch {
+      throw new Error('配置文件不是合法的 JSON')
+    }
 
-export const exportConfig = {
-  channel: CHANNELS.EXPORT_CONFIG,
-  handle: async (event: IpcMainInvokeEvent, dir: string, config: unknown) => {
+    const result = modelListSchema.safeParse(parsed)
+
+    if (!result.success) throw new Error('配置文件结构不正确，需为模型数组')
+
+    return result.data satisfies ModelInfo[]
+  }
+)
+
+export const exportConfig = defineInvokeAction(
+  CHANNELS.EXPORT_CONFIG,
+  'settings',
+  async (event, dir, config) => {
     const win = BrowserWindow.fromWebContents(event.sender)
 
     const options = {
-      title: '导出配置',
-      defaultPath: path.join(dir || app.getPath('desktop'), 'config.json'),
-      filters: [{ name: 'JSON', extensions: ['json'] }]
-    }
+      title: "导出配置",
+      defaultPath: path.join(dir || app.getPath("desktop"), "config.json"),
+      filters: [{ name: "JSON", extensions: ["json"] }],
+    };
 
     const { canceled, filePath } = win
       ? await dialog.showSaveDialog(win, options)
@@ -54,4 +67,4 @@ export const exportConfig = {
 
     return filePath
   }
-}
+)

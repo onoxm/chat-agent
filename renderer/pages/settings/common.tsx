@@ -10,7 +10,8 @@ import {
   SunIcon,
   type Icon
 } from '@phosphor-icons/react'
-import { type ThemeMode } from 'ono-react-element'
+import { toast, type ThemeMode } from 'ono-react-element'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CommonCard } from './CommonCard'
 
@@ -31,7 +32,19 @@ const languageOptions: { value: string; label: string }[] = [
 
 export default () => {
   const { i18n } = useTranslation()
-  const { theme, language } = useStore(['theme', 'language'])
+  const { theme, language, encryptionPassphrase, modelList } = useStore([
+    'theme',
+    'language',
+    'encryptionPassphrase',
+    'modelList'
+  ])
+
+  const [passphrase, setPassphrase] = useState(encryptionPassphrase)
+  const [savingPassphrase, setSavingPassphrase] = useState(false)
+
+  useEffect(() => {
+    setPassphrase(encryptionPassphrase)
+  }, [encryptionPassphrase])
 
   const themeIndex = Math.max(
     0,
@@ -55,6 +68,46 @@ export default () => {
     i18n.changeLanguage(next)
     useStore.setState({ language: next })
     window.api.sendState('all', 'language', next)
+  }
+
+  // 修改口令：先用旧口令解出明文，再用新口令重新加密，避免已有 Key 无法解密
+  const savePassphrase = async () => {
+    const next = passphrase.trim()
+
+    if (!next || next === encryptionPassphrase || savingPassphrase) {
+      setPassphrase(encryptionPassphrase)
+      return
+    }
+
+    setSavingPassphrase(true)
+
+    try {
+      const nextModelList = await Promise.all(
+        modelList.map(async model => {
+          if (!model.apiKey) return model
+
+          const plain = await window.api.decryptStr(
+            encryptionPassphrase,
+            model.apiKey
+          )
+
+          return { ...model, apiKey: await window.api.encryptStr(next, plain) }
+        })
+      )
+
+      useStore.setState({
+        encryptionPassphrase: next,
+        modelList: nextModelList
+      })
+      window.api.sendState('main', 'modelList', nextModelList)
+      window.api.sendState('main', 'encryptionPassphrase', next)
+      toast.success('加密口令已更新')
+    } catch {
+      setPassphrase(encryptionPassphrase)
+      toast.error('原口令无法解密已有 API Key，请检查后重试')
+    } finally {
+      setSavingPassphrase(false)
+    }
   }
 
   const appearanceList = [
@@ -141,14 +194,24 @@ export default () => {
               <div className="min-w-0">
                 <p className="text-[12.5px] font-500 text-ink-900">API Key</p>
                 <p className="mt-0.75 text-[10.5px] leading-[1.6] text-ink-400">
-                  导出配置时以密文形式携带
+                  加密口令用于保护 Key，修改后会自动重新加密
                 </p>
               </div>
             </div>
 
-            <span className="shrink-0 rounded-full border border-line-200 bg-surface-subtle px-2 py-0.75 text-[10px] font-500 text-ink-500">
-              已加密
-            </span>
+            <input
+              type="password"
+              className="h-7 w-44 shrink-0 rounded-[7px] border border-line-200 bg-surface-base px-2 text-[11px] text-ink-900 outline-none transition placeholder:text-ink-400 focus:border-brand-500/65 focus:shadow-[0_0_0_3px_var(--color-brand-softer)] disabled:opacity-60"
+              value={passphrase}
+              placeholder="设置加密口令"
+              spellCheck={false}
+              disabled={savingPassphrase}
+              onChange={event => setPassphrase(event.target.value)}
+              onBlur={savePassphrase}
+              onKeyDown={event => {
+                if (event.key === 'Enter') event.currentTarget.blur()
+              }}
+            />
           </div>
 
           <div className="flex items-start gap-1.5 border-t border-line-200 px-4 py-2.75 text-[10.5px] leading-[1.6] text-ink-400">

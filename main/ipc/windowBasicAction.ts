@@ -1,9 +1,11 @@
 import { CHANNELS, WindowAction } from '@types'
-import { BrowserWindow, IpcMainEvent } from 'electron'
+import { BrowserWindow } from 'electron'
+import { defineSendAction } from './define'
 
-export const windowBasicAction = {
-  channel: CHANNELS.WINDOW_ACTION,
-  handle: (event: IpcMainEvent, action: WindowAction, state?: boolean) => {
+export const windowBasicAction = defineSendAction(
+  CHANNELS.WINDOW_ACTION,
+  'global',
+  (event, action, state) => {
     const window = BrowserWindow.fromWebContents(event.sender)
 
     switch (action) {
@@ -22,4 +24,4 @@ export const windowBasicAction = {
         break
     }
   }
-}
+)
