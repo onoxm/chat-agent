@@ -1,5 +1,5 @@
-import { SliderList } from '@/components'
-import { useStore } from '@/store'
+import { SliderList, SettingsConfigButtonList } from "@/components";
+import { pickConfig, useStore } from "@/store";
 import {
   CheckCircleIcon,
   DesktopIcon,
@@ -8,142 +8,197 @@ import {
   MoonIcon,
   ShieldCheckIcon,
   SunIcon,
-  type Icon
-} from '@phosphor-icons/react'
-import { toast, type ThemeMode } from 'ono-react-element'
-import { useEffect, useState } from 'react'
-import { useTranslation } from 'react-i18next'
-import { CommonCard } from './CommonCard'
+  type Icon,
+} from "@phosphor-icons/react";
+import { type ConfigPatch, type InitialStateType } from "@types";
+import { toast, type ThemeMode } from "ono-react-element";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { CommonCard } from "./CommonCard";
+
+const buttonClass =
+  "flex h-8 items-center gap-1.5 px-2.5 rounded-[9px] border border-line-200 bg-surface-base text-[12px] font-500 text-ink-700 cursor-pointer transition-colors hover:border-line-300 hover:bg-surface-subtle";
 
 const themeOptions: {
-  value: ThemeMode
-  label: string
-  Icon: Icon
+  value: ThemeMode;
+  label: string;
+  Icon: Icon;
 }[] = [
-  { value: 'light', label: '浅色', Icon: SunIcon },
-  { value: 'dark', label: '深色', Icon: MoonIcon },
-  { value: 'system', label: '跟随系统', Icon: DesktopIcon }
-]
+  { value: "light", label: "浅色", Icon: SunIcon },
+  { value: "dark", label: "深色", Icon: MoonIcon },
+  { value: "system", label: "跟随系统", Icon: DesktopIcon },
+];
 
 const languageOptions: { value: string; label: string }[] = [
-  { value: 'zh', label: '中文' },
-  { value: 'en', label: 'English' }
-]
+  { value: "zh", label: "中文" },
+  { value: "en", label: "English" },
+];
 
 export default () => {
-  const { i18n } = useTranslation()
-  const { theme, language, encryptionPassphrase, modelList } = useStore([
-    'theme',
-    'language',
-    'encryptionPassphrase',
-    'modelList'
-  ])
+  const { i18n } = useTranslation();
+  const { theme, language, encryptionPassphrase, modelList, defaultModel } =
+    useStore([
+      "theme",
+      "language",
+      "encryptionPassphrase",
+      "modelList",
+      "defaultModel",
+    ]);
 
-  const [passphrase, setPassphrase] = useState(encryptionPassphrase)
-  const [savingPassphrase, setSavingPassphrase] = useState(false)
+  const [passphrase, setPassphrase] = useState(encryptionPassphrase);
+  const [savingPassphrase, setSavingPassphrase] = useState(false);
 
   useEffect(() => {
-    setPassphrase(encryptionPassphrase)
-  }, [encryptionPassphrase])
+    setPassphrase(encryptionPassphrase);
+  }, [encryptionPassphrase]);
 
   const themeIndex = Math.max(
     0,
-    themeOptions.findIndex(({ value }) => value === theme)
-  )
+    themeOptions.findIndex(({ value }) => value === theme),
+  );
   const languageIndex = Math.max(
     0,
-    languageOptions.findIndex(({ value }) => value === language)
-  )
+    languageOptions.findIndex(({ value }) => value === language),
+  );
 
   const changeTheme = (next: ThemeMode) => {
-    if (next === theme) return
+    if (next === theme) return;
 
-    useStore.setState({ theme: next })
-    window.api.sendState('all', 'theme', next)
-  }
+    useStore.setState({ theme: next });
+    window.api.sendState("all", "theme", next);
+  };
 
   const changeLanguage = (next: string) => {
-    if (next === language) return
+    if (next === language) return;
 
-    i18n.changeLanguage(next)
-    useStore.setState({ language: next })
-    window.api.sendState('all', 'language', next)
-  }
+    i18n.changeLanguage(next);
+    useStore.setState({ language: next });
+    window.api.sendState("all", "language", next);
+  };
 
   // 修改口令：先用旧口令解出明文，再用新口令重新加密，避免已有 Key 无法解密
   const savePassphrase = async () => {
-    const next = passphrase.trim()
+    const next = passphrase.trim();
 
     if (!next || next === encryptionPassphrase || savingPassphrase) {
-      setPassphrase(encryptionPassphrase)
-      return
+      setPassphrase(encryptionPassphrase);
+      return;
     }
 
-    setSavingPassphrase(true)
+    setSavingPassphrase(true);
 
     try {
       const nextModelList = await Promise.all(
-        modelList.map(async model => {
-          if (!model.apiKey) return model
+        modelList.map(async (model) => {
+          if (!model.apiKey) return model;
 
           const plain = await window.api.decryptStr(
             encryptionPassphrase,
-            model.apiKey
-          )
+            model.apiKey,
+          );
 
-          return { ...model, apiKey: await window.api.encryptStr(next, plain) }
-        })
-      )
+          return { ...model, apiKey: await window.api.encryptStr(next, plain) };
+        }),
+      );
+
+      const defaultIndex = modelList.findIndex(
+        (item) =>
+          item.label === defaultModel.label && item.url === defaultModel.url,
+      );
+      const nextDefaultModel =
+        defaultIndex >= 0 ? nextModelList[defaultIndex] : defaultModel;
 
       useStore.setState({
         encryptionPassphrase: next,
-        modelList: nextModelList
-      })
-      window.api.sendState('main', 'modelList', nextModelList)
-      window.api.sendState('main', 'encryptionPassphrase', next)
-      toast.success('加密口令已更新')
+        modelList: nextModelList,
+        defaultModel: nextDefaultModel,
+      });
+      window.api.sendState("main", "modelList", nextModelList);
+      window.api.sendState("main", "defaultModel", nextDefaultModel);
+      window.api.sendState("main", "encryptionPassphrase", next);
+      toast.success("加密口令已更新");
     } catch {
-      setPassphrase(encryptionPassphrase)
-      toast.error('原口令无法解密已有 API Key，请检查后重试')
+      setPassphrase(encryptionPassphrase);
+      toast.error("原口令无法解密已有 API Key，请检查后重试");
     } finally {
-      setSavingPassphrase(false)
+      setSavingPassphrase(false);
     }
-  }
+  };
+
+  const broadcast = <K extends keyof InitialStateType>(
+    type: K,
+    data: InitialStateType[K],
+  ) => window.api.sendState("all", type, data);
+
+  const importSettings = async () => {
+    try {
+      const imported = await window.api.importAppConfig();
+
+      if (!imported) return;
+
+      useStore.setState(imported);
+
+      // 广播给其它窗口，让主题、语言、模型等立即生效
+      for (const key of Object.keys(imported) as (keyof ConfigPatch)[]) {
+        const value = imported[key];
+        if (value !== undefined) broadcast(key, value);
+      }
+
+      toast.success("配置导入成功");
+    } catch {
+      toast.error("导入失败：配置文件格式不正确");
+    }
+  };
+
+  const exportSettings = async () => {
+    const config = pickConfig(useStore.getState());
+
+    const filePath = await window.api.exportAppConfig("", config);
+
+    if (filePath) toast.success("导出成功");
+  };
 
   const appearanceList = [
     {
-      title: '主题',
-      subtitle: '跟随系统时自动匹配系统外观',
+      title: "主题",
+      subtitle: "跟随系统时自动匹配系统外观",
       value: (
         <SliderList
           list={themeOptions}
           currentIndex={themeIndex}
-          onChange={value => changeTheme(value)}
+          onChange={(value) => changeTheme(value)}
         />
-      )
+      ),
     },
     {
-      title: '语言',
-      subtitle: '切换界面文案的显示语言',
+      title: "语言",
+      subtitle: "切换界面文案的显示语言",
       value: (
         <SliderList
           list={languageOptions}
           currentIndex={languageIndex}
-          onChange={value => changeLanguage(value)}
+          onChange={(value) => changeLanguage(value)}
         />
-      )
-    }
-  ]
+      ),
+    },
+  ];
 
   return (
     <div className="mx-auto w-full max-w-155 px-7.5 pt-6.5 pb-7.5">
-      <header className="mb-4.5">
-        <h1 className="text-[18px] leading-[1.35] font-600 tracking-[-0.01em] text-ink-900">
-          常规设置
-        </h1>
-        <p className="mt-1.5 text-[12px] leading-[1.7] text-ink-500">
-          调整界面外观与显示语言，所有修改会立即生效。
-        </p>
+      <header className="mb-4.5 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-[18px] leading-[1.35] font-600 tracking-[-0.01em] text-ink-900">
+            常规设置
+          </h1>
+          <p className="mt-1.5 text-[12px] leading-[1.7] text-ink-500">
+            调整界面外观与显示语言，所有修改会立即生效。
+          </p>
+        </div>
+
+        <SettingsConfigButtonList
+          onImport={importSettings}
+          onExport={exportSettings}
+        />
       </header>
 
       <div className="flex flex-col gap-3">
@@ -206,10 +261,10 @@ export default () => {
               placeholder="设置加密口令"
               spellCheck={false}
               disabled={savingPassphrase}
-              onChange={event => setPassphrase(event.target.value)}
+              onChange={(event) => setPassphrase(event.target.value)}
               onBlur={savePassphrase}
-              onKeyDown={event => {
-                if (event.key === 'Enter') event.currentTarget.blur()
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.currentTarget.blur();
               }}
             />
           </div>
@@ -231,5 +286,5 @@ export default () => {
         设置会自动保存，无需手动确认
       </p>
     </div>
-  )
-}
+  );
+};

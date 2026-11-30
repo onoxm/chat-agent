@@ -1,5 +1,5 @@
-import { defineGlobalState, persistMiddleware } from '@onoxm/react-tools'
-import type { ModelInfo } from '@types'
+import { defineGlobalState, defineMiddleware } from '@onoxm/react-tools'
+import { CONFIG_KEYS, type ConfigPatch, type ModelInfo } from '@types'
 import type { ThemeMode } from 'ono-react-element'
 
 const initialState = {
@@ -17,19 +17,46 @@ const initialState = {
 
 export type InitialStateType = typeof initialState
 
-export const useStore = defineGlobalState(initialState, [
-  persistMiddleware({
-    name: 'chat-agent-store',
-    properties: [
-      'theme',
-      'language',
-      'asideShow',
-      'asideWidth',
-      'asideWidthScope',
-      'alwaysOnTop',
-      'defaultModel',
-      'modelList',
-      'encryptionPassphrase'
-    ]
-  })
-])
+export const pickConfig = (state: InitialStateType): ConfigPatch => {
+  const patch: Record<string, unknown> = {}
+
+  for (const key of CONFIG_KEYS) {
+    if (state[key] !== undefined) patch[key] = state[key]
+  }
+
+  return patch as ConfigPatch
+}
+
+// 模型名等输入会高频触发 setState，合并后再统一落盘
+let pendingPatch: ConfigPatch | null = null
+let flushTimer: ReturnType<typeof setTimeout> | undefined
+
+const flushConfig = () => {
+  clearTimeout(flushTimer)
+  flushTimer = undefined
+
+  if (!pendingPatch) return
+
+  window.api.setConfig(pendingPatch)
+  pendingPatch = null
+}
+
+window.addEventListener('beforeunload', flushConfig)
+
+const configMiddleware = defineMiddleware<InitialStateType>(
+  api => next => action => {
+    const result = next(action)
+
+    pendingPatch = pickConfig(api.getState())
+
+    clearTimeout(flushTimer)
+    flushTimer = setTimeout(flushConfig, 300)
+
+    return result
+  },
+  {
+    rehydrate: () => window.api.getConfig() as InitialStateType
+  }
+)
+
+export const useStore = defineGlobalState(initialState, [configMiddleware])

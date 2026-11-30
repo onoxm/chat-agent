@@ -1,5 +1,12 @@
 import { cancelChat, chatWithAgent } from '../agnet'
-import { exportConfig, importConfig } from './configAction'
+import {
+  exportAppConfig,
+  exportConfig,
+  getConfig,
+  importAppConfig,
+  importConfig,
+  setConfig
+} from './configAction'
 import { createWindow } from './createWindow'
 import { collectIpcActions } from './define'
 import { decryptStr, encryptStr } from './stringHandler'
@@ -17,5 +24,9 @@ export const ipcAction = collectIpcActions([
   cancelChat,
   encryptStr,
   exportConfig,
-  importConfig
+  importConfig,
+  getConfig,
+  setConfig,
+  importAppConfig,
+  exportAppConfig
 ])

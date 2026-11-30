@@ -1,9 +1,19 @@
 import { ChatComposerWrap } from '@/components'
 import { useStore } from '@/store'
 import { Message, ModelInfo } from '@types'
+import { toast } from 'ono-react-element'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { NewConversationPanel } from './NewConversationPanel'
+
+// 尚未配置任何模型时的占位，避免直接读取 undefined 的字段
+const EMPTY_MODEL: ModelInfo = { label: '', url: '', apiKey: '' }
+
+// defaultModel 可能残留旧口令加密的 Key，优先使用模型列表里的最新数据
+const resolveModel = (defaultModel: ModelInfo, modelList: ModelInfo[]) =>
+  modelList.find(
+    item => item.label === defaultModel.label && item.url === defaultModel.url
+  ) ?? (defaultModel.label ? defaultModel : (modelList[0] ?? EMPTY_MODEL))
 
 export default () => {
   const { conversationId } = useParams()
@@ -14,9 +24,19 @@ export default () => {
     'encryptionPassphrase'
   ])
 
-  const [model, setModel] = useState<ModelInfo>(
-    defaultModel.label ? defaultModel : modelList[0]
+  const [model, setModel] = useState<ModelInfo>(() =>
+    resolveModel(defaultModel, modelList)
   )
+
+  // 模型列表变化（如修改口令后重新加密）时，同步选中模型的密文
+  useEffect(() => {
+    setModel(
+      prev =>
+        modelList.find(
+          item => item.label === prev.label && item.url === prev.url
+        ) ?? prev
+    )
+  }, [modelList])
   const [value, setValue] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
   const [isStreaming, setIsStreaming] = useState(false)
@@ -38,7 +58,7 @@ export default () => {
   )
 
   const handleSendMessage = async () => {
-    if (!value || isStreaming || !conversationId) return
+    if (!value || isStreaming || !conversationId || !model.label) return
 
     const currentConversationId =
       conversationId === 'new' ? crypto.randomUUID() : conversationId
@@ -111,12 +131,19 @@ export default () => {
         return
       }
 
-      const apiKey = await window.api.decryptStr(
-        encryptionPassphrase,
-        model.apiKey
-      )
+      try {
+        const apiKey = await window.api.decryptStr(
+          encryptionPassphrase,
+          model.apiKey
+        )
 
-      if (!cancelled) setDecryptedApiKey(apiKey)
+        if (!cancelled) setDecryptedApiKey(apiKey)
+      } catch {
+        if (cancelled) return
+
+        setDecryptedApiKey('')
+        toast.warning('API Key 解密失败，请在「模型」页重新填写')
+      }
     }
 
     decrypt()

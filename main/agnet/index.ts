@@ -44,7 +44,7 @@ export const chatWithAgent = defineSendAction(
     try {
       const pt = ChatPromptTemplate.fromMessages([
         SystemMessagePromptTemplate.fromTemplate(
-          '你是一个中文健谈的AI助手，请结合上下文尽可能详细地使用中文回答用户问题。'
+          '你是一个健谈的AI助手，请结合上下文尽可能详细地回答用户问题。'
         ),
         new MessagesPlaceholder('messages')
       ])

@@ -3,6 +3,7 @@ import {
   CHANNELS,
   type ChatStreamPayload,
   type CommunicationPayload,
+  type ConfigPatch,
   type ElectronAPI,
   type IpcEventChannel,
   type IpcInvokeChannel,
@@ -52,6 +53,14 @@ const api: ElectronAPI = {
 
   importConfig: () => invoke(CHANNELS.IMPORT_CONFIG),
   exportConfig: (dir, config) => invoke(CHANNELS.EXPORT_CONFIG, dir, config),
+
+  importAppConfig: () => invoke(CHANNELS.IMPORT_APP_CONFIG),
+  exportAppConfig: (dir, config) =>
+    invoke(CHANNELS.EXPORT_APP_CONFIG, dir, config),
+
+  // 启动时需同步拿到配置，才能在建 store 时完成状态恢复
+  getConfig: () => ipcRenderer.sendSync(CHANNELS.GET_CONFIG) as ConfigPatch,
+  setConfig: patch => send(CHANNELS.SET_CONFIG, patch),
 
   chatWithAgent: (options, onChunk, onDone, onError) => {
     const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`

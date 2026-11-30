@@ -1,6 +1,7 @@
 export * from './agent'
 export * from './channel'
 export * from './communication'
+export * from './config'
 export * from './ipc'
 export * from './model'
 export * from './window-action'

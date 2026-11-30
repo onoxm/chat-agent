@@ -15,5 +15,11 @@ export const CHANNELS = {
   DECRYPT_STR: 'decrypt-str',
 
   IMPORT_CONFIG: 'import-config',
-  EXPORT_CONFIG: 'export-config'
+  EXPORT_CONFIG: 'export-config',
+
+  GET_CONFIG: 'get-config',
+  SET_CONFIG: 'set-config',
+
+  IMPORT_APP_CONFIG: 'import-app-config',
+  EXPORT_APP_CONFIG: 'export-app-config'
 } as const

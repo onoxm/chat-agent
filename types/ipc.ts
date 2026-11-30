@@ -3,6 +3,7 @@ import type { InitialStateType } from '@/store'
 import type { AgentOptions, ChatRequestOptions } from './agent'
 import { CHANNELS } from './channel'
 import type { CommunicationPayload, CommunicationType } from './communication'
+import type { ConfigPatch } from './config'
 import type { ModelInfo } from './model'
 import type { WindowAction } from './window-action'
 import type { WindowName } from './window-name'
@@ -29,6 +30,14 @@ export type IpcInvokeMap = {
     args: [dir: string, config: unknown]
     result: string
   }
+  [CHANNELS.IMPORT_APP_CONFIG]: {
+    args: []
+    result: ConfigPatch | null
+  }
+  [CHANNELS.EXPORT_APP_CONFIG]: {
+    args: [dir: string, config: ConfigPatch]
+    result: string
+  }
 }
 
 /** 渲染进程 send（无返回值）的通道契约，键直接引用 CHANNELS */
@@ -51,6 +60,12 @@ export type IpcSendMap = {
   }
   [CHANNELS.CHAT_ABORT]: {
     args: [requestId: string]
+  }
+  [CHANNELS.GET_CONFIG]: {
+    args: []
+  }
+  [CHANNELS.SET_CONFIG]: {
+    args: [patch: ConfigPatch]
   }
 }
 
@@ -116,6 +131,13 @@ export interface ElectronAPI {
 
   importConfig: () => Promise<ModelInfo[] | null>
   exportConfig: (dir: string, config: unknown) => Promise<string>
+
+  importAppConfig: () => Promise<ConfigPatch | null>
+  exportAppConfig: (dir: string, config: ConfigPatch) => Promise<string>
+
+  /** 同步读取本地配置（electron-store），用于渲染进程启动时恢复状态 */
+  getConfig: () => ConfigPatch
+  setConfig: (patch: ConfigPatch) => void
 
   /** 订阅主进程推送，返回取消订阅函数 */
   onState: (

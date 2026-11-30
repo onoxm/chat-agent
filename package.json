@@ -56,6 +56,7 @@
     "@onoxm/vite-plugin-auto-router": "^0.12.0",
     "@phosphor-icons/react": "^2.1.10",
     "electron-squirrel-startup": "^1.0.1",
+    "electron-store": "^12.0.0",
     "langchain": "^1.5.16",
     "ono-react-element": "^0.7.0",
     "react": "^19.3.1",
