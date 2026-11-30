@@ -1,135 +1,126 @@
-import { isSameModel, ModelCard, SettingsConfigButtonList } from "@/components";
-import { useStore } from "@/store";
-import {
-  CpuIcon,
-  DownloadSimpleIcon,
-  ExportIcon,
-  PlusIcon,
-  ShieldCheckIcon,
-} from "@phosphor-icons/react";
-import { ModelInfo } from "@types";
-import { chainClassNames, toast } from "ono-react-element";
-import { useEffect, useRef } from "react";
-
-const buttonClass =
-  "flex h-8 items-center gap-1.5 px-2.5 rounded-[9px] border border-line-200 bg-surface-base text-[12px] font-500 text-ink-700 cursor-pointer transition-colors hover:border-line-300 hover:bg-surface-subtle";
+import { isSameModel, ModelCard, SettingsConfigButtonList } from '@/components'
+import { useStore } from '@/store'
+import { CpuIcon, PlusIcon, ShieldCheckIcon } from '@phosphor-icons/react'
+import { ModelInfo } from '@types'
+import { chainClassNames, toast } from 'ono-react-element'
+import { useEffect, useRef } from 'react'
 
 const primaryButtonClass =
-  "flex h-8 items-center gap-1.5 px-3 rounded-[9px] bg-brand-solid text-on-brand text-[12px] font-600 cursor-pointer shadow-sendButton transition-colors hover:bg-brand-solid-hover";
+  'flex h-8 items-center gap-1.5 px-3 rounded-[9px] bg-brand-solid text-on-brand text-[12px] font-600 cursor-pointer shadow-sendButton transition-colors hover:bg-brand-solid-hover'
 
 export default () => {
   const { modelList, encryptionPassphrase, defaultModel } = useStore([
-    "modelList",
-    "encryptionPassphrase",
-    "defaultModel",
-  ]);
+    'modelList',
+    'encryptionPassphrase',
+    'defaultModel'
+  ])
 
-  const broadcastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const pendingDefault = useRef<ModelInfo | null>(null);
+  const broadcastTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const pendingDefault = useRef<ModelInfo | null>(null)
 
-  useEffect(() => () => clearTimeout(broadcastTimer.current), []);
+  useEffect(() => () => clearTimeout(broadcastTimer.current), [])
 
   // 输入类修改做防抖，避免每个按键都向主窗口广播一次
   const sendModelList = (list: ModelInfo[], immediate = false) => {
-    clearTimeout(broadcastTimer.current);
+    clearTimeout(broadcastTimer.current)
 
     if (immediate) {
-      window.api.sendState("main", "modelList", list);
-      return;
+      window.api.sendState('main', 'modelList', list)
+      return
     }
 
     broadcastTimer.current = setTimeout(() => {
-      window.api.sendState("main", "modelList", list);
+      window.api.sendState('main', 'modelList', list)
 
       // 默认模型随输入一起改动时，合并到同一次广播里
       if (pendingDefault.current) {
-        window.api.sendState("main", "defaultModel", pendingDefault.current);
-        pendingDefault.current = null;
+        window.api.sendState('main', 'defaultModel', pendingDefault.current)
+        pendingDefault.current = null
       }
-    }, 300);
-  };
+    }, 300)
+  }
 
   const setDefaultModel = (model: ModelInfo) => {
-    if (!model.label) return;
+    if (!model.label) return
 
-    useStore.setState({ defaultModel: model });
-    window.api.sendState("main", "defaultModel", model);
-    toast.success("已设为默认模型");
-  };
+    useStore.setState({ defaultModel: model })
+    window.api.sendState('main', 'defaultModel', model)
+    toast.success('已设为默认模型')
+  }
 
   const updateModel = (modelInfo: Partial<ModelInfo>, index: number) => {
-    const prev = modelList[index];
-    const merged = { ...prev, ...modelInfo };
+    const prev = modelList[index]
+    const merged = { ...prev, ...modelInfo }
 
-    const newModelList = [...modelList];
-    newModelList[index] = merged;
+    const newModelList = [...modelList]
+    newModelList[index] = merged
 
-    useStore.setState({ modelList: newModelList });
+    useStore.setState({ modelList: newModelList })
 
     // 修改的正是默认模型时，让默认配置跟随更新
     if (isSameModel(prev, defaultModel)) {
-      useStore.setState({ defaultModel: merged });
-      pendingDefault.current = merged;
+      useStore.setState({ defaultModel: merged })
+      pendingDefault.current = merged
     }
 
-    sendModelList(newModelList);
-  };
+    sendModelList(newModelList)
+  }
 
   const deleteModel = (index: number) => {
-    const removed = modelList[index];
-    const newModelList = modelList.filter((_, i) => i !== index);
+    const removed = modelList[index]
+    const newModelList = modelList.filter((_, i) => i !== index)
 
-    useStore.setState({ modelList: newModelList });
-    sendModelList(newModelList, true);
+    useStore.setState({ modelList: newModelList })
+    sendModelList(newModelList, true)
 
     // 删除的正是默认模型时清空默认配置
     if (isSameModel(removed, defaultModel)) {
-      const emptyModel = { label: "", url: "", apiKey: "" };
+      const emptyModel = { label: '', url: '', apiKey: '' }
 
-      useStore.setState({ defaultModel: emptyModel });
-      window.api.sendState("main", "defaultModel", emptyModel);
+      useStore.setState({ defaultModel: emptyModel })
+      window.api.sendState('main', 'defaultModel', emptyModel)
     }
-  };
+  }
 
   const addModel = () => {
-    const lastModel = modelList[modelList.length - 1];
+    const lastModel = modelList[modelList.length - 1]
 
     // 本地 Ollama 不需要 URL 与 API Key，只要求模型名已填写
     if (lastModel && !lastModel.label)
-      return toast.warning("请先填写上一个模型的名称");
+      return toast.warning('请先填写上一个模型的名称')
 
-    const newModelList = [...modelList, { label: "", url: "", apiKey: "" }];
+    const newModelList = [...modelList, { label: '', url: '', apiKey: '' }]
 
-    useStore.setState({ modelList: newModelList });
-    sendModelList(newModelList, true);
-  };
+    useStore.setState({ modelList: newModelList })
+    sendModelList(newModelList, true)
+  }
 
   const importModels = async () => {
     try {
-      const imported = await window.api.importConfig();
+      const imported = await window.api.importConfig()
 
-      if (!imported) return;
+      if (!imported) return
 
-      useStore.setState({ modelList: imported });
-      sendModelList(imported, true);
+      useStore.setState({ modelList: imported })
+      sendModelList(imported, true)
 
       // 尚未设置默认模型时，导入后默认使用第一个
       if (!defaultModel.label && imported.length) {
-        useStore.setState({ defaultModel: imported[0] });
-        window.api.sendState("main", "defaultModel", imported[0]);
+        useStore.setState({ defaultModel: imported[0] })
+        window.api.sendState('main', 'defaultModel', imported[0])
       }
 
-      toast.success("导入成功");
+      toast.success('导入成功')
     } catch {
-      toast.error("导入失败：配置文件格式不正确");
+      toast.error('导入失败：配置文件格式不正确')
     }
-  };
+  }
 
   const exportModels = async () => {
-    const filePath = await window.api.exportConfig("", modelList);
+    const filePath = await window.api.exportConfig('', modelList)
 
-    if (filePath) toast.success("导出成功");
-  };
+    if (filePath) toast.success('导出成功')
+  }
 
   return (
     <div className="mx-auto w-full max-w-170 px-7.5 pt-6.5 pb-7.5">
@@ -169,7 +160,7 @@ export default () => {
           </p>
 
           <button
-            className={chainClassNames(primaryButtonClass, "mt-4")}
+            className={chainClassNames(primaryButtonClass, 'mt-4')}
             onClick={addModel}
           >
             <PlusIcon size={15} />
@@ -180,13 +171,13 @@ export default () => {
         <div className="flex flex-col gap-2.5">
           {modelList.map((model, i) => (
             <ModelCard
-              key={i}
+              key={model.label + model.url + model.apiKey}
               label={model.label}
               url={model.url}
               apiKey={model.apiKey}
               password={encryptionPassphrase}
               isDefault={isSameModel(model, defaultModel)}
-              updateModel={(modelInfo) => updateModel(modelInfo, i)}
+              updateModel={modelInfo => updateModel(modelInfo, i)}
               onSetDefault={() => setDefaultModel(model)}
               deleteModel={() => deleteModel(i)}
             />
@@ -199,5 +190,5 @@ export default () => {
         API Key 会在本机加密后保存，仅在发起对话时解密使用。
       </p>
     </div>
-  );
-};
+  )
+}

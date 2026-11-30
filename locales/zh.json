@@ -6,15 +6,19 @@
     "maximize": "最大化",
     "close": "关闭"
   },
-  "chatPage": {
-    "placeholder": "给 ChatAgent 发送消息…",
-    "send": "发送"
-  },
   "navBar": {
     "chat": "聊天",
     "darkMode": "深色模式",
     "lightMode": "浅色模式",
     "systemMode": "跟随系统",
     "settings": "设置"
+  },
+  "chatPage": {
+    "placeholder": "给 ChatAgent 发送消息…",
+    "send": "发送"
+  },
+  "settingsPage": {
+    "importButton": "导入",
+    "exportButton": "导出"
   }
 }

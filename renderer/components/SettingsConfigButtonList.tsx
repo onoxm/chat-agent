@@ -1,27 +1,34 @@
-import { DownloadSimpleIcon, ExportIcon } from "@phosphor-icons/react";
-import type { ReactElement } from "react";
-
+import { DownloadSimpleIcon, ExportIcon } from '@phosphor-icons/react'
+import type { ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 
 interface SettingsConfigButtonListProps {
-  children?: ReactElement;
-  onImport: () => void;
-  onExport: () => void;
+  children?: ReactElement
+  onImport: () => void
+  onExport: () => void
 }
 
 export const SettingsConfigButtonList = ({
   children,
   onImport,
-  onExport,
+  onExport
 }: SettingsConfigButtonListProps) => {
+  const { t } = useTranslation()
+
   const btnList = [
     {
-      title: "import",
-      label: "导入",
+      title: 'import',
+      label: t('settingsPage.importButton'),
       icon: DownloadSimpleIcon,
-      onClick: onImport,
+      onClick: onImport
     },
-    { title: "export", label: "导出", icon: ExportIcon, onClick: onExport },
-  ];
+    {
+      title: 'export',
+      label: t('settingsPage.exportButton'),
+      icon: ExportIcon,
+      onClick: onExport
+    }
+  ]
 
   return (
     <div className="flex shrink-0 items-center gap-2">
@@ -38,5 +45,5 @@ export const SettingsConfigButtonList = ({
 
       {children}
     </div>
-  );
-};
+  )
+}

@@ -6,15 +6,19 @@
     "maximize": "Maximize",
     "close": "Close"
   },
-  "chatPage": {
-    "placeholder": "Send a message to ChatAgent...",
-    "send": "Send"
-  },
   "navBar": {
     "chat": "Chat",
     "darkMode": "Dark Mode",
     "lightMode": "Light Mode",
     "systemMode": "System Mode",
     "settings": "Settings"
+  },
+  "chatPage": {
+    "placeholder": "Send a message to ChatAgent...",
+    "send": "Send"
+  },
+  "settingsPage": {
+    "importButton": "Import",
+    "exportButton": "Export"
   }
 }
