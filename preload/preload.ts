@@ -58,6 +58,9 @@ const api: ElectronAPI = {
   exportAppConfig: (dir, config) =>
     invoke(CHANNELS.EXPORT_APP_CONFIG, dir, config),
 
+  openDir: path => invoke(CHANNELS.OPEN_DIR, path),
+  selectDir: path => invoke(CHANNELS.SELECT_DIR, path),
+
   // 启动时需同步拿到配置，才能在建 store 时完成状态恢复
   getConfig: () => ipcRenderer.sendSync(CHANNELS.GET_CONFIG) as ConfigPatch,
   setConfig: patch => send(CHANNELS.SET_CONFIG, patch),

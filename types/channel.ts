@@ -21,5 +21,8 @@ export const CHANNELS = {
   SET_CONFIG: 'set-config',
 
   IMPORT_APP_CONFIG: 'import-app-config',
-  EXPORT_APP_CONFIG: 'export-app-config'
+  EXPORT_APP_CONFIG: 'export-app-config',
+
+  OPEN_DIR: 'open-dir',
+  SELECT_DIR: 'select-dir'
 } as const

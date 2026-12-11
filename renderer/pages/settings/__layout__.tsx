@@ -1,4 +1,8 @@
-import { CpuIcon, SlidersHorizontalIcon } from '@phosphor-icons/react'
+import {
+  CpuIcon,
+  DatabaseIcon,
+  SlidersHorizontalIcon
+} from '@phosphor-icons/react'
 import { chainClassNames } from 'ono-react-element'
 import { Link, Outlet, useLocation } from 'react-router'
 
@@ -14,6 +18,12 @@ const settingsPageList = [
     subtitle: '对话使用的模型服务',
     path: '/settings/provider',
     Icon: CpuIcon
+  },
+  {
+    title: '数据',
+    subtitle: '对话存储、导入与备份',
+    path: '/settings/data',
+    Icon: DatabaseIcon
   }
 ]
 

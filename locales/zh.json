@@ -19,6 +19,7 @@
   },
   "settingsPage": {
     "importButton": "导入",
-    "exportButton": "导出"
+    "exportButton": "导出",
+    "addButton": "新增"
   }
 }

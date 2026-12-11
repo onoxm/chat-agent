@@ -1,4 +1,5 @@
 import { cancelChat, chatWithAgent } from '../agnet'
+import { openDir, selectDir, windowBasicAction } from './basicAction'
 import {
   exportAppConfig,
   exportConfig,
@@ -11,7 +12,6 @@ import { createWindow } from './createWindow'
 import { collectIpcActions } from './define'
 import { decryptStr, encryptStr } from './stringHandler'
 import { getCurrentWindowState, syncWindowState } from './syncWindowState'
-import { windowBasicAction } from './windowBasicAction'
 
 /** 所有 IPC 动作平铺注册，窗口分组由 action 上声明的 scope 自动归类 */
 export const ipcAction = collectIpcActions([
@@ -28,5 +28,7 @@ export const ipcAction = collectIpcActions([
   getConfig,
   setConfig,
   importAppConfig,
-  exportAppConfig
+  exportAppConfig,
+  openDir,
+  selectDir
 ])

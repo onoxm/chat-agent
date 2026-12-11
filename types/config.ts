@@ -10,7 +10,8 @@ export const CONFIG_KEYS = [
   'alwaysOnTop',
   'defaultModel',
   'providers',
-  'encryptionPassphrase'
+  'encryptionPassphrase',
+  'conversationsDataPath'
 ] as const
 
 export type ConfigState = Pick<InitialStateType, (typeof CONFIG_KEYS)[number]>

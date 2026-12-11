@@ -12,7 +12,8 @@ const initialState = {
   maximized: false,
   encryptionPassphrase: 'abcd123456',
   defaultModel: {} as ModelInfo,
-  providers: [] as ModelInfo[]
+  providers: [] as ModelInfo[],
+  conversationsDataPath: ''
 }
 
 export type InitialStateType = typeof initialState

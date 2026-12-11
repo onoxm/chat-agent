@@ -38,6 +38,16 @@ export type IpcInvokeMap = {
     args: [dir: string, config: ConfigPatch]
     result: string
   }
+  [CHANNELS.OPEN_DIR]: {
+    args: [path: string]
+    /** 空串表示打开成功，否则为系统返回的错误信息 */
+    result: string
+  }
+  [CHANNELS.SELECT_DIR]: {
+    args: [path: string]
+    /** 空串表示用户取消 */
+    result: string
+  }
 }
 
 /** 渲染进程 send（无返回值）的通道契约，键直接引用 CHANNELS */
@@ -134,6 +144,11 @@ export interface ElectronAPI {
 
   importAppConfig: () => Promise<ConfigPatch | null>
   exportAppConfig: (dir: string, config: ConfigPatch) => Promise<string>
+
+  /** 打开目录（传空串时打开桌面），返回空串表示成功 */
+  openDir: (path: string) => Promise<string>
+  /** 选择目录（传空串时默认定位到桌面），返回空串表示取消 */
+  selectDir: (path: string) => Promise<string>
 
   /** 同步读取本地配置（electron-store），用于渲染进程启动时恢复状态 */
   getConfig: () => ConfigPatch
