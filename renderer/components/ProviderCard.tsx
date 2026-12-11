@@ -10,7 +10,7 @@ import { chainClassNames, toast, Tooltip } from 'ono-react-element'
 import { useEffect, useRef, useState } from 'react'
 import { getModelBadge, getModelProvider } from './modelDisplay'
 
-interface ModelCardProps {
+interface ProviderCardProps {
   label: string
   url: string
   apiKey: string
@@ -43,7 +43,7 @@ const decryptCached = (password: string, cipher: string) => {
   return pending
 }
 
-export const ModelCard = ({
+export const ProviderCard = ({
   label,
   url,
   apiKey,
@@ -52,7 +52,7 @@ export const ModelCard = ({
   updateModel,
   onSetDefault,
   deleteModel
-}: ModelCardProps) => {
+}: ProviderCardProps) => {
   const [showApiKey, setShowApiKey] = useState(false)
   const [innerApiKey, setInnerApiKey] = useState('')
   // 已落库的明文，用于失焦时判断是否需要重新加密

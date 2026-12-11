@@ -4,22 +4,22 @@ import { chainClassNames, OnoSelect } from 'ono-react-element'
 import { useMemo } from 'react'
 import { getModelBadge, getModelProvider } from './modelDisplay'
 
-interface ModelSelectProps {
-  modelList: ModelInfo[]
+interface ProviderSelectProps {
+  providers: ModelInfo[]
   model: ModelInfo
   disabled?: boolean
   onChange: (model: ModelInfo) => void
 }
 
-export const ModelSelect = ({
-  modelList,
+export const ProviderSelect = ({
+  providers,
   model,
   disabled = false,
   onChange
-}: ModelSelectProps) => {
+}: ProviderSelectProps) => {
   const options = useMemo(
-    () => modelList.map(item => ({ label: item.label, value: item })),
-    [modelList]
+    () => providers.map(item => ({ label: item.label, value: item })),
+    [providers]
   )
 
   return (

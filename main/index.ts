@@ -3,6 +3,7 @@ import started from 'electron-squirrel-startup'
 import { ipcAction } from './ipc'
 import { createTray } from './tray'
 import { windowManager } from './window'
+import { confirmQuitIfRunning, needsQuitConfirm } from './window/quitGuard'
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (started) {
@@ -50,6 +51,17 @@ app.whenReady().then(() => {
     if (BrowserWindow.getAllWindows().length === 0) {
       windowManager.create()
     }
+  })
+})
+
+// 应用退出（如托盘退出）时，模型仍在运行则先确认
+app.on('before-quit', event => {
+  if (!needsQuitConfirm()) return
+
+  event.preventDefault()
+
+  confirmQuitIfRunning(windowManager.getWindow('main')).then(confirmed => {
+    if (confirmed) app.quit()
   })
 })
 

@@ -1,4 +1,8 @@
-import { isSameModel, ModelCard, SettingsConfigButtonList } from '@/components'
+import {
+  isSameModel,
+  ProviderCard,
+  SettingsConfigButtonList
+} from '@/components'
 import { useStore } from '@/store'
 import { CpuIcon, PlusIcon, ShieldCheckIcon } from '@phosphor-icons/react'
 import { ModelInfo } from '@types'
@@ -9,8 +13,8 @@ const primaryButtonClass =
   'flex h-8 items-center gap-1.5 px-3 rounded-[9px] bg-brand-solid text-on-brand text-[12px] font-600 cursor-pointer shadow-sendButton transition-colors hover:bg-brand-solid-hover'
 
 export default () => {
-  const { modelList, encryptionPassphrase, defaultModel } = useStore([
-    'modelList',
+  const { providers, encryptionPassphrase, defaultModel } = useStore([
+    'providers',
     'encryptionPassphrase',
     'defaultModel'
   ])
@@ -21,16 +25,16 @@ export default () => {
   useEffect(() => () => clearTimeout(broadcastTimer.current), [])
 
   // 输入类修改做防抖，避免每个按键都向主窗口广播一次
-  const sendModelList = (list: ModelInfo[], immediate = false) => {
+  const sendProviders = (list: ModelInfo[], immediate = false) => {
     clearTimeout(broadcastTimer.current)
 
     if (immediate) {
-      window.api.sendState('main', 'modelList', list)
+      window.api.sendState('main', 'providers', list)
       return
     }
 
     broadcastTimer.current = setTimeout(() => {
-      window.api.sendState('main', 'modelList', list)
+      window.api.sendState('main', 'providers', list)
 
       // 默认模型随输入一起改动时，合并到同一次广播里
       if (pendingDefault.current) {
@@ -49,13 +53,13 @@ export default () => {
   }
 
   const updateModel = (modelInfo: Partial<ModelInfo>, index: number) => {
-    const prev = modelList[index]
+    const prev = providers[index]
     const merged = { ...prev, ...modelInfo }
 
-    const newModelList = [...modelList]
-    newModelList[index] = merged
+    const newProviders = [...providers]
+    newProviders[index] = merged
 
-    useStore.setState({ modelList: newModelList })
+    useStore.setState({ providers: newProviders })
 
     // 修改的正是默认模型时，让默认配置跟随更新
     if (isSameModel(prev, defaultModel)) {
@@ -63,15 +67,15 @@ export default () => {
       pendingDefault.current = merged
     }
 
-    sendModelList(newModelList)
+    sendProviders(newProviders)
   }
 
   const deleteModel = (index: number) => {
-    const removed = modelList[index]
-    const newModelList = modelList.filter((_, i) => i !== index)
+    const removed = providers[index]
+    const newProviders = providers.filter((_, i) => i !== index)
 
-    useStore.setState({ modelList: newModelList })
-    sendModelList(newModelList, true)
+    useStore.setState({ providers: newProviders })
+    sendProviders(newProviders, true)
 
     // 删除的正是默认模型时清空默认配置
     if (isSameModel(removed, defaultModel)) {
@@ -83,16 +87,16 @@ export default () => {
   }
 
   const addModel = () => {
-    const lastModel = modelList[modelList.length - 1]
+    const lastModel = providers[providers.length - 1]
 
     // 本地 Ollama 不需要 URL 与 API Key，只要求模型名已填写
     if (lastModel && !lastModel.label)
       return toast.warning('请先填写上一个模型的名称')
 
-    const newModelList = [...modelList, { label: '', url: '', apiKey: '' }]
+    const newProviders = [...providers, { label: '', url: '', apiKey: '' }]
 
-    useStore.setState({ modelList: newModelList })
-    sendModelList(newModelList, true)
+    useStore.setState({ providers: newProviders })
+    sendProviders(newProviders, true)
   }
 
   const importModels = async () => {
@@ -101,8 +105,8 @@ export default () => {
 
       if (!imported) return
 
-      useStore.setState({ modelList: imported })
-      sendModelList(imported, true)
+      useStore.setState({ providers: imported })
+      sendProviders(imported, true)
 
       // 尚未设置默认模型时，导入后默认使用第一个
       if (!defaultModel.label && imported.length) {
@@ -117,7 +121,7 @@ export default () => {
   }
 
   const exportModels = async () => {
-    const filePath = await window.api.exportConfig('', modelList)
+    const filePath = await window.api.exportConfig('', providers)
 
     if (filePath) toast.success('导出成功')
   }
@@ -145,7 +149,7 @@ export default () => {
         </SettingsConfigButtonList>
       </header>
 
-      {modelList.length === 0 ? (
+      {providers.length === 0 ? (
         <div className="flex flex-col items-center rounded-[13px] border border-dashed border-line-300 bg-surface-base px-6 py-10 text-center">
           <span className="flex size-11 items-center justify-center rounded-[14px] bg-brand-soft text-brand-500">
             <CpuIcon size={20} />
@@ -169,8 +173,8 @@ export default () => {
         </div>
       ) : (
         <div className="flex flex-col gap-2.5">
-          {modelList.map((model, i) => (
-            <ModelCard
+          {providers.map((model, i) => (
+            <ProviderCard
               key={model.label + model.url + model.apiKey}
               label={model.label}
               url={model.url}

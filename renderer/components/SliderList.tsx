@@ -1,10 +1,11 @@
+import type { Icon } from '@phosphor-icons/react'
 import {
   chainClassNames,
   SliderList as InnerSliderList
 } from 'ono-react-element'
 
 interface SliderListProps<T> {
-  list: { label: string; value: T; Icon?: React.FC<{ size: number }> }[]
+  list: { label: string; value: T; Icon?: Icon }[]
   currentIndex: number
   onChange: (value: T) => void
 }

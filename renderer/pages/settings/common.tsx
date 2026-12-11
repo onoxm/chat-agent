@@ -33,12 +33,12 @@ const languageOptions: { value: string; label: string }[] = [
 
 export default () => {
   const { i18n } = useTranslation()
-  const { theme, language, encryptionPassphrase, modelList, defaultModel } =
+  const { theme, language, encryptionPassphrase, providers, defaultModel } =
     useStore([
       'theme',
       'language',
       'encryptionPassphrase',
-      'modelList',
+      'providers',
       'defaultModel'
     ])
 
@@ -85,8 +85,8 @@ export default () => {
     setSavingPassphrase(true)
 
     try {
-      const nextModelList = await Promise.all(
-        modelList.map(async model => {
+      const nextProviders = await Promise.all(
+        providers.map(async model => {
           if (!model.apiKey) return model
 
           const plain = await window.api.decryptStr(
@@ -98,19 +98,19 @@ export default () => {
         })
       )
 
-      const defaultIndex = modelList.findIndex(
+      const defaultIndex = providers.findIndex(
         item =>
           item.label === defaultModel.label && item.url === defaultModel.url
       )
       const nextDefaultModel =
-        defaultIndex >= 0 ? nextModelList[defaultIndex] : defaultModel
+        defaultIndex >= 0 ? nextProviders[defaultIndex] : defaultModel
 
       useStore.setState({
         encryptionPassphrase: next,
-        modelList: nextModelList,
+        providers: nextProviders,
         defaultModel: nextDefaultModel
       })
-      window.api.sendState('main', 'modelList', nextModelList)
+      window.api.sendState('main', 'providers', nextProviders)
       window.api.sendState('main', 'defaultModel', nextDefaultModel)
       window.api.sendState('main', 'encryptionPassphrase', next)
       toast.success('加密口令已更新')

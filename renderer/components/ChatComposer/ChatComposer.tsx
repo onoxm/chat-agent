@@ -2,12 +2,12 @@ import { ArrowUpIcon } from '@phosphor-icons/react'
 import { chainClassNames } from 'ono-react-element'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ModelSelect } from '../ModelSelect'
+import { ProviderSelect } from '../ProviderSelect'
 import { ChatComposerProps } from './types'
 
 export const ChatComposer = ({
   isStreaming,
-  modelList,
+  providers,
   model,
   setModel,
   message,
@@ -43,9 +43,9 @@ export const ChatComposer = ({
       />
 
       <div className="flex justify-between items-center">
-        <ModelSelect
+        <ProviderSelect
           model={model}
-          modelList={modelList}
+          providers={providers}
           disabled={isStreaming}
           onChange={setModel}
         />

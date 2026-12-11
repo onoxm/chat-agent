@@ -9,7 +9,7 @@ export const CONFIG_KEYS = [
   'asideWidthScope',
   'alwaysOnTop',
   'defaultModel',
-  'modelList',
+  'providers',
   'encryptionPassphrase'
 ] as const
 

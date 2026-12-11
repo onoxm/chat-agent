@@ -1,4 +1,5 @@
 import { ipcAction } from '@main/ipc'
+import { confirmQuitIfRunning, needsQuitConfirm } from './quitGuard'
 import { CHANNELS, WindowName } from '@types'
 import { BrowserWindow, BrowserWindowConstructorOptions } from 'electron'
 import path from 'node:path'
@@ -67,7 +68,16 @@ export class WindowService {
       win.show()
     })
 
-    win.once('close', () => {
+    // 模型仍在运行时阻止主窗口关闭，确认退出后再真正关闭
+    win.on('close', async event => {
+      if (windowName !== 'main' || !needsQuitConfirm()) return
+
+      event.preventDefault()
+
+      if (await confirmQuitIfRunning(win)) win.close()
+    })
+
+    win.once('closed', () => {
       this.#windows.delete(windowName)
     })
 

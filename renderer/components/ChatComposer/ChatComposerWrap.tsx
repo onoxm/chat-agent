@@ -3,7 +3,7 @@ import { ChatComposerProps } from './types'
 
 export const ChatComposerWrap = ({
   isStreaming,
-  modelList,
+  providers,
   model,
   setModel,
   message,
@@ -18,7 +18,7 @@ export const ChatComposerWrap = ({
         isStreaming={isStreaming}
         message={message}
         onMessageChange={onMessageChange}
-        modelList={modelList}
+        providers={providers}
         onSend={onSend}
       />
       <p className="text-2.5 text-ink-400 tracking-[0.01em]">

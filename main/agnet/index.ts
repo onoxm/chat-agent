@@ -20,6 +20,12 @@ type TState = z.infer<typeof schema>
 /** 正在进行的流式请求，用于响应渲染进程的取消操作 */
 const controllers = new Map<string, AbortController>()
 
+export const hasRunningChat = () => controllers.size > 0
+
+export const cancelAllChats = () => {
+  for (const controller of controllers.values()) controller.abort()
+}
+
 export const cancelChat = defineSendAction(
   CHANNELS.CHAT_ABORT,
   'main',

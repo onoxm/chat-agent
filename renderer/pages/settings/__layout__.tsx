@@ -12,7 +12,7 @@ const settingsPageList = [
   {
     title: '模型',
     subtitle: '对话使用的模型服务',
-    path: '/settings/model',
+    path: '/settings/provider',
     Icon: CpuIcon
   }
 ]
