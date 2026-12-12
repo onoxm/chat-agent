@@ -1,7 +1,7 @@
 import { configStore } from '@main/store'
 import { drizzle } from 'drizzle-orm/sqlite-proxy'
-import { mkdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, mkdirSync, statSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
 const DB_FILE = 'chat.db'
@@ -30,6 +30,12 @@ const migrations: Array<(db: DatabaseSync) => void> = [
       CREATE INDEX IF NOT EXISTS idx_conversations_updated ON conversations (updated_at);
       CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages (conversation_id, id);
     `)
+  },
+  // v2：记录每个会话最后使用的模型
+  db => {
+    db.exec(
+      "ALTER TABLE conversations ADD COLUMN model TEXT NOT NULL DEFAULT ''"
+    )
   }
 ]
 
@@ -58,9 +64,23 @@ const migrate = (db: DatabaseSync) => {
 const resolveDbPath = () => {
   const dir = configStore.get('conversationsDataPath')
 
-  mkdirSync(dir, { recursive: true })
-
   return join(dir, DB_FILE)
+}
+
+/** 首次对话前不创建数据库，读接口据此直接返回空结果 */
+export const hasDatabase = () => existsSync(resolveDbPath())
+
+/** 数据库文件占用，含 WAL 与共享内存文件 */
+export const getDatabaseSize = () => {
+  const dir = configStore.get('conversationsDataPath')
+
+  return [DB_FILE, `${DB_FILE}-wal`, `${DB_FILE}-shm`].reduce((total, name) => {
+    try {
+      return total + statSync(join(dir, name)).size
+    } catch {
+      return total
+    }
+  }, 0)
 }
 
 const openDatabase = (path: string) => {
@@ -108,6 +128,8 @@ export const getDb = () => {
 
   if (!instance || openedPath !== path) {
     raw?.close()
+    // 只在真正要写入时才创建目录和数据库文件
+    mkdirSync(dirname(path), { recursive: true })
     raw = openDatabase(path)
     openedPath = path
     instance = createDrizzle(raw)

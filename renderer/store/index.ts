@@ -13,7 +13,9 @@ const initialState = {
   encryptionPassphrase: 'abcd123456',
   defaultModel: {} as ModelInfo,
   providers: [] as ModelInfo[],
-  conversationsDataPath: ''
+  conversationsDataPath: '',
+  /** 正在流式输出的会话 id，仅供界面展示，不持久化 */
+  streamingConversationId: ''
 }
 
 export type InitialStateType = typeof initialState

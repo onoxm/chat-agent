@@ -16,6 +16,10 @@ const resolveModel = (defaultModel: ModelInfo, providers: ModelInfo[]) =>
     item => item.label === defaultModel.label && item.url === defaultModel.url
   ) ?? (defaultModel.label ? defaultModel : (providers[0] ?? EMPTY_MODEL))
 
+/** 通知侧边栏重新拉取会话列表 */
+const notifyConversationsChanged = () =>
+  window.dispatchEvent(new Event('conversations-changed'))
+
 export default () => {
   const { conversationId } = useParams()
   const navigate = useNavigate()
@@ -50,6 +54,21 @@ export default () => {
   conversationIdRef.current = conversationId
   // 组件卸载时取消流式监听，避免回调打到已卸载的组件
   const cancelStreamRef = useRef<(() => void) | null>(null)
+  // 正在流式输出的 assistant 记录，结束时把完整内容回写数据库
+  const pendingMessageRef = useRef<{ id: number; content: string } | null>(null)
+  // 当前流式输出归属的会话，用于判断切换会话后是否还应显示「生成中」
+  const streamingConversationRef = useRef<string | null>(null)
+  // 新建会话跳转到真实 id 时跳过加载，避免覆盖正在输出的本地消息
+  const skipLoadRef = useRef<string | null>(null)
+  // 当前会话在数据库里记录的模型，用于判断是否需要更新
+  const conversationModelRef = useRef('')
+
+  const flushPendingMessage = () => {
+    const pending = pendingMessageRef.current
+    pendingMessageRef.current = null
+
+    if (pending) void window.api.updateMessage(pending.id, pending.content)
+  }
 
   // 距底部超过 100px 时显示「回到底部」按钮
   const handleMessagesScroll = () => {
@@ -72,37 +91,141 @@ export default () => {
     () => () => {
       cancelStreamRef.current?.()
       cancelStreamRef.current = null
+      flushPendingMessage()
+      useStore.setState({ streamingConversationId: '' })
     },
     []
   )
 
+  // 打开会话时从数据库加载消息；新建会话刚跳转过来的那次跳过
+  useEffect(() => {
+    if (!conversationId) return
+
+    if (conversationId === 'new') {
+      setMessages([])
+      conversationModelRef.current = ''
+      return
+    }
+
+    if (skipLoadRef.current === conversationId) {
+      skipLoadRef.current = null
+      return
+    }
+
+    let cancelled = false
+
+    Promise.all([
+      window.api.listConversationMessages(conversationId),
+      window.api.getConversation(conversationId)
+    ]).then(([records, conversation]) => {
+      if (cancelled) return
+
+      setMessages(records.map(({ role, content }) => ({ role, content })))
+
+      // 恢复该会话最后使用的模型；找不到对应模型时显示默认模型
+      conversationModelRef.current = conversation?.model ?? ''
+
+      const matched = providers.find(item => item.label === conversation?.model)
+
+      setModel(matched ?? resolveModel(defaultModel, providers))
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [conversationId])
+
+  // 切换到别的会话时，原会话的流式状态不应带到当前界面
+  useEffect(() => {
+    if (streamingConversationRef.current !== conversationId) {
+      setIsStreaming(false)
+    }
+  }, [conversationId])
+
   const handleSendMessage = async () => {
     if (!value || isStreaming || !conversationId || !model.label) return
 
-    const currentConversationId =
-      conversationId === 'new' ? crypto.randomUUID() : conversationId
+    // 上一次仍在输出的会话先中止，并把已收到的内容落库
+    cancelStreamRef.current?.()
+    cancelStreamRef.current = null
+    flushPendingMessage()
+    useStore.setState({ streamingConversationId: '' })
 
-    if (conversationId === 'new') navigate(`/chat/${currentConversationId}`)
+    const userContent = value
+    let targetId = conversationId
 
-    const currentMessages: Message[] = [
+    if (conversationId === 'new') {
+      const conversation = await window.api.createConversation({
+        title: userContent.slice(0, 30),
+        model: model.label
+      })
+
+      targetId = conversation.id
+      conversationModelRef.current = model.label
+      skipLoadRef.current = targetId
+      streamingConversationRef.current = targetId
+      navigate(`/chat/${targetId}`, { replace: true })
+    }
+
+    const history: Message[] = [
       ...messages,
-      { role: 'user', content: value }
+      { role: 'user', content: userContent }
     ]
+
     setValue('')
     // 先追加一条空的 assistant 消息，流式分片都往这条里拼
-    setMessages([...currentMessages, { role: 'assistant', content: '' }])
+    setMessages([...history, { role: 'assistant', content: '' }])
     setIsStreaming(true)
 
-    cancelStreamRef.current?.()
+    try {
+      // 同一个会话切换过模型时同步到数据库，下次打开可以恢复
+      if (
+        conversationId !== 'new' &&
+        conversationModelRef.current !== model.label
+      ) {
+        await window.api.setConversationModel(targetId, model.label)
+        conversationModelRef.current = model.label
+      }
+
+      await window.api.appendMessage({
+        conversationId: targetId,
+        role: 'user',
+        content: userContent
+      })
+
+      const assistantRecord = await window.api.appendMessage({
+        conversationId: targetId,
+        role: 'assistant',
+        content: ''
+      })
+
+      pendingMessageRef.current = { id: assistantRecord.id, content: '' }
+    } catch {
+      setMessages(history)
+      setValue(userContent)
+      setIsStreaming(false)
+      streamingConversationRef.current = null
+      useStore.setState({ streamingConversationId: '' })
+      toast.error('对话保存失败，请检查存储目录')
+      return
+    }
+
+    streamingConversationRef.current = targetId
+    useStore.setState({ streamingConversationId: targetId })
+    notifyConversationsChanged()
+
     cancelStreamRef.current = window.api.chatWithAgent(
       {
         model: model.label,
         url: model.url,
         apiKey: decryptedApiKey,
-        messages: currentMessages
+        messages: history
       },
       content => {
-        if (currentConversationId !== conversationIdRef.current) return
+        const pending = pendingMessageRef.current
+        if (pending) pending.content += content
+
+        if (targetId !== conversationIdRef.current) return
 
         setMessages(prev => {
           const next = [...prev]
@@ -115,12 +238,29 @@ export default () => {
         })
       },
       () => {
-        if (currentConversationId !== conversationIdRef.current) return
+        flushPendingMessage()
+        streamingConversationRef.current = null
+        useStore.setState({ streamingConversationId: '' })
+
+        if (targetId !== conversationIdRef.current) return
 
         setIsStreaming(false)
+        notifyConversationsChanged()
       },
       message => {
-        if (currentConversationId !== conversationIdRef.current) return
+        const pending = pendingMessageRef.current
+
+        if (pending) {
+          pending.content = pending.content
+            ? `${pending.content}\n请求失败：${message}`
+            : `请求失败：${message}`
+        }
+
+        flushPendingMessage()
+        streamingConversationRef.current = null
+        useStore.setState({ streamingConversationId: '' })
+
+        if (targetId !== conversationIdRef.current) return
 
         setMessages(prev => {
           const next = [...prev]
@@ -132,6 +272,7 @@ export default () => {
           return next
         })
         setIsStreaming(false)
+        notifyConversationsChanged()
       }
     )
   }

@@ -6,6 +6,7 @@ export const conversations = sqliteTable(
   {
     id: text('id').primaryKey(),
     title: text('title').notNull(),
+    model: text('model').notNull().default(''),
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at').notNull()
   },
@@ -28,6 +29,3 @@ export const messages = sqliteTable(
     index('idx_messages_conversation').on(table.conversationId, table.id)
   ]
 )
-
-export type Conversation = typeof conversations.$inferSelect
-export type Message = typeof messages.$inferSelect

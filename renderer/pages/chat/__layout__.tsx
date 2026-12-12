@@ -1,20 +1,69 @@
 import { AsidePanel, ConversationGroup } from '@/components'
 import { useStore } from '@/store'
+import type { ConversationRecord } from '@types'
 import { MagnifyingGlassIcon, PlusIcon } from '@phosphor-icons/react'
 import { chainClassNames, useKeyPress } from 'ono-react-element'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Outlet, useMatch, useNavigate } from 'react-router'
 
-const conversations = [
-  { title: 'LangGraph 流式输出排查', time: '20:41', id: '123' }
-]
+interface ConversationItem {
+  id: string
+  title: string
+  time: string
+}
+
+const startOfDay = (time: number) => {
+  const date = new Date(time)
+  date.setHours(0, 0, 0, 0)
+  return date.getTime()
+}
+
+const formatConversationTime = (time: number, today: number) => {
+  const date = new Date(time)
+  const pad = (value: number) => String(value).padStart(2, '0')
+
+  if (time >= today) return `${pad(date.getHours())}:${pad(date.getMinutes())}`
+
+  return `${date.getMonth() + 1}-${date.getDate()}`
+}
+
+const groupConversations = (items: ConversationRecord[]) => {
+  const today = startOfDay(Date.now())
+  const yesterday = today - 24 * 60 * 60 * 1000
+
+  const groups: { title: string; conversations: ConversationItem[] }[] = [
+    { title: '今天', conversations: [] },
+    { title: '昨天', conversations: [] },
+    { title: '更早', conversations: [] }
+  ]
+
+  for (const item of items) {
+    const conversation: ConversationItem = {
+      id: item.id,
+      title: item.title,
+      time: formatConversationTime(item.updatedAt, today)
+    }
+
+    if (item.updatedAt >= today) groups[0].conversations.push(conversation)
+    else if (item.updatedAt >= yesterday)
+      groups[1].conversations.push(conversation)
+    else groups[2].conversations.push(conversation)
+  }
+
+  return groups.filter(group => group.conversations.length > 0)
+}
 
 export default () => {
   const match = useMatch('/chat/:conversationId')
   const navigate = useNavigate()
-  const { asideShow, asideWidth } = useStore(['asideWidth', 'asideShow'])
+  const { asideShow, asideWidth, streamingConversationId } = useStore([
+    'asideWidth',
+    'asideShow',
+    'streamingConversationId'
+  ])
 
   const [search, setSearch] = useState('')
+  const [conversations, setConversations] = useState<ConversationRecord[]>([])
 
   const searchRef = useRef<HTMLInputElement>(null)
 
@@ -28,9 +77,28 @@ export default () => {
     searchRef.current?.focus()
   })
 
+  // 会话列表来自数据库，消息写入后会通过 conversations-changed 事件通知刷新
+  useEffect(() => {
+    let cancelled = false
+
+    const load = async () => {
+      const rows = await window.api.listConversations()
+
+      if (!cancelled) setConversations(rows)
+    }
+
+    load()
+    window.addEventListener('conversations-changed', load)
+
+    return () => {
+      cancelled = true
+      window.removeEventListener('conversations-changed', load)
+    }
+  }, [])
+
   const keyword = search.trim().toLowerCase()
-  const filteredConversations = conversations.filter(({ title }) =>
-    title.toLowerCase().includes(keyword)
+  const groups = groupConversations(
+    conversations.filter(({ title }) => title.toLowerCase().includes(keyword))
   )
 
   return (
@@ -76,13 +144,17 @@ export default () => {
             </label>
 
             <div className="w-full flex flex-col">
-              {filteredConversations.length ? (
-                <ConversationGroup
-                  activeId={match?.params.conversationId}
-                  groupTitle={'今天'}
-                  conversations={filteredConversations}
-                  onClick={id => navigate(`/chat/${id}`)}
-                />
+              {groups.length ? (
+                groups.map(({ title, conversations: items }) => (
+                  <ConversationGroup
+                    key={title}
+                    activeId={match?.params.conversationId}
+                    streamingId={streamingConversationId}
+                    groupTitle={title}
+                    conversations={items}
+                    onClick={id => navigate(`/chat/${id}`)}
+                  />
+                ))
               ) : (
                 <p className="px-2 py-1.5 text-[11px] text-ink-400">
                   没有匹配的对话

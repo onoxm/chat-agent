@@ -1,5 +1,6 @@
 import { Button, SliderList, Tag } from '@/components'
 import { useStore } from '@/store'
+import type { StorageStats } from '@types'
 import {
   ClockIcon,
   DatabaseIcon,
@@ -14,18 +15,24 @@ import {
   XIcon
 } from '@phosphor-icons/react'
 import { Dialog, toast } from 'ono-react-element'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CommonCard } from './CommonCard'
 import { SettingsPageLayout } from './SettingsPageLayout'
 
-// 预览数据：对话存储接入后替换为主进程返回的统计结果
-const storagePreview = {
-  sizeValue: '12.4',
-  sizeUnit: 'MB',
-  conversations: 128,
-  messages: 3642,
+// 备份相关仍为预览数据，功能接入后替换
+const backupPreview = {
   lastBackup: '2026-12-11 18:40',
   backupSize: '8.2 MB'
+}
+
+const formatSize = (bytes: number) => {
+  if (bytes < 1024) return { value: String(bytes), unit: 'B' }
+  if (bytes < 1024 * 1024)
+    return { value: (bytes / 1024).toFixed(1), unit: 'KB' }
+  if (bytes < 1024 * 1024 * 1024)
+    return { value: (bytes / 1024 / 1024).toFixed(1), unit: 'MB' }
+
+  return { value: (bytes / 1024 / 1024 / 1024).toFixed(1), unit: 'GB' }
 }
 
 const importPreview = {
@@ -90,9 +97,22 @@ const DialogHeader = ({
 
 export default () => {
   const { conversationsDataPath } = useStore(['conversationsDataPath'])
+  const [stats, setStats] = useState<StorageStats | null>(null)
   const [importOpen, setImportOpen] = useState(false)
   const [clearOpen, setClearOpen] = useState(false)
   const [conflictMode, setConflictMode] = useState<ConflictMode>('skip')
+
+  useEffect(() => {
+    let cancelled = false
+
+    window.api.getStorageStats().then(value => {
+      if (!cancelled) setStats(value)
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const openConversationsDir = async () => {
     try {
@@ -117,6 +137,8 @@ export default () => {
     }
   }
 
+  const size = formatSize(stats?.sizeBytes ?? 0)
+
   const storageList = [
     {
       icon: <DatabaseIcon size={14} />,
@@ -127,12 +149,12 @@ export default () => {
     {
       icon: <ClockIcon size={14} />,
       title: '已用空间',
-      subtitle: `${storagePreview.conversations} 个会话 · ${storagePreview.messages} 条消息`,
+      subtitle: `${stats?.conversations ?? 0} 个会话 · ${stats?.messages ?? 0} 条消息`,
       value: (
         <span className="shrink-0 text-[12px] font-600 tabular-nums text-ink-700">
-          {storagePreview.sizeValue}
+          {size.value}
           <em className="ml-0.5 text-[10px] font-500 not-italic text-ink-400">
-            {storagePreview.sizeUnit}
+            {size.unit}
           </em>
         </span>
       )
@@ -184,7 +206,7 @@ export default () => {
     {
       icon: <FileIcon size={14} />,
       title: '最近备份',
-      subtitle: `${storagePreview.lastBackup} · ${storagePreview.backupSize}`,
+      subtitle: `${backupPreview.lastBackup} · ${backupPreview.backupSize}`,
       value: <Button icon={FolderOpenIcon}>打开备份目录</Button>
     },
     {
@@ -334,8 +356,8 @@ export default () => {
                 className="mt-px shrink-0 text-danger-600"
               />
               <span>
-                将删除本机全部 {storagePreview.conversations} 个会话与{' '}
-                {storagePreview.messages} 条消息，删除后无法从应用内恢复。
+                将删除本机全部 {stats?.conversations ?? 0} 个会话与{' '}
+                {stats?.messages ?? 0} 条消息，删除后无法从应用内恢复。
               </span>
             </p>
 
@@ -345,7 +367,7 @@ export default () => {
                 className="mt-px shrink-0 text-ink-400"
               />
               <span>
-                清空前会自动创建备份（{storagePreview.backupSize}
+                清空前会自动创建备份（{backupPreview.backupSize}
                 ），可从备份目录恢复。
               </span>
             </p>

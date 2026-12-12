@@ -61,6 +61,17 @@ const api: ElectronAPI = {
   openDir: path => invoke(CHANNELS.OPEN_DIR, path),
   selectDir: path => invoke(CHANNELS.SELECT_DIR, path),
 
+  listConversations: () => invoke(CHANNELS.LIST_CONVERSATIONS),
+  createConversation: params => invoke(CHANNELS.CREATE_CONVERSATION, params),
+  listConversationMessages: conversationId =>
+    invoke(CHANNELS.LIST_CONVERSATION_MESSAGES, conversationId),
+  appendMessage: params => invoke(CHANNELS.APPEND_MESSAGE, params),
+  updateMessage: (id, content) => invoke(CHANNELS.UPDATE_MESSAGE, id, content),
+  getConversation: id => invoke(CHANNELS.GET_CONVERSATION, id),
+  setConversationModel: (id, model) =>
+    invoke(CHANNELS.SET_CONVERSATION_MODEL, id, model),
+  getStorageStats: () => invoke(CHANNELS.GET_STORAGE_STATS),
+
   // 启动时需同步拿到配置，才能在建 store 时完成状态恢复
   getConfig: () => ipcRenderer.sendSync(CHANNELS.GET_CONFIG) as ConfigPatch,
   setConfig: patch => send(CHANNELS.SET_CONFIG, patch),

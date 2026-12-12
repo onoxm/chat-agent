@@ -4,6 +4,13 @@ import type { AgentOptions, ChatRequestOptions } from './agent'
 import { CHANNELS } from './channel'
 import type { CommunicationPayload, CommunicationType } from './communication'
 import type { ConfigPatch } from './config'
+import type {
+  AppendMessageParams,
+  ConversationRecord,
+  CreateConversationParams,
+  MessageRecord,
+  StorageStats
+} from './db'
 import type { ModelInfo } from './model'
 import type { WindowAction } from './window-action'
 import type { WindowName } from './window-name'
@@ -47,6 +54,38 @@ export type IpcInvokeMap = {
     args: [path: string]
     /** 空串表示用户取消 */
     result: string
+  }
+  [CHANNELS.LIST_CONVERSATIONS]: {
+    args: []
+    result: ConversationRecord[]
+  }
+  [CHANNELS.CREATE_CONVERSATION]: {
+    args: [params?: CreateConversationParams]
+    result: ConversationRecord
+  }
+  [CHANNELS.LIST_CONVERSATION_MESSAGES]: {
+    args: [conversationId: string]
+    result: MessageRecord[]
+  }
+  [CHANNELS.APPEND_MESSAGE]: {
+    args: [params: AppendMessageParams]
+    result: MessageRecord
+  }
+  [CHANNELS.UPDATE_MESSAGE]: {
+    args: [id: number, content: string]
+    result: void
+  }
+  [CHANNELS.GET_CONVERSATION]: {
+    args: [id: string]
+    result: ConversationRecord | undefined
+  }
+  [CHANNELS.SET_CONVERSATION_MODEL]: {
+    args: [id: string, model: string]
+    result: void
+  }
+  [CHANNELS.GET_STORAGE_STATS]: {
+    args: []
+    result: StorageStats
   }
 }
 
@@ -149,6 +188,19 @@ export interface ElectronAPI {
   openDir: (path: string) => Promise<string>
   /** 选择目录（传空串时默认定位到桌面），返回空串表示取消 */
   selectDir: (path: string) => Promise<string>
+
+  listConversations: () => Promise<ConversationRecord[]>
+  createConversation: (
+    params?: CreateConversationParams
+  ) => Promise<ConversationRecord>
+  listConversationMessages: (conversationId: string) => Promise<MessageRecord[]>
+  appendMessage: (params: AppendMessageParams) => Promise<MessageRecord>
+  updateMessage: (id: number, content: string) => Promise<void>
+  getConversation: (id: string) => Promise<ConversationRecord | undefined>
+  setConversationModel: (id: string, model: string) => Promise<void>
+
+  /** 对话存储统计，用于设置页展示 */
+  getStorageStats: () => Promise<StorageStats>
 
   /** 同步读取本地配置（electron-store），用于渲染进程启动时恢复状态 */
   getConfig: () => ConfigPatch

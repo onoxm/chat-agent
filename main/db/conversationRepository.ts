@@ -1,34 +1,24 @@
+import type {
+  AppendMessageParams,
+  ConversationRecord,
+  CreateConversationParams,
+  MessageRecord,
+  StorageStats
+} from '@types'
+import { asc, count, desc, eq } from 'drizzle-orm'
 import { randomUUID } from 'node:crypto'
-import { asc, desc, eq } from 'drizzle-orm'
-import { getDb } from './client'
-import {
-  type Conversation,
-  type Message,
-  conversations,
-  messages
-} from './schema'
-
-export type MessageRole = Message['role']
-
-export interface CreateConversationInput {
-  id?: string
-  title?: string
-}
-
-export interface AppendMessageInput {
-  conversationId: string
-  role: MessageRole
-  content?: string
-}
+import { getDatabaseSize, getDb, hasDatabase } from './client'
+import { conversations, messages } from './schema'
 
 export const createConversation = async ({
-  id,
-  title = '新对话'
-}: CreateConversationInput = {}): Promise<Conversation> => {
+  title = '新对话',
+  model = ''
+}: CreateConversationParams = {}): Promise<ConversationRecord> => {
   const now = Date.now()
-  const conversation: Conversation = {
-    id: id ?? randomUUID(),
+  const conversation: ConversationRecord = {
+    id: randomUUID(),
     title,
+    model,
     createdAt: now,
     updatedAt: now
   }
@@ -38,7 +28,12 @@ export const createConversation = async ({
   return conversation
 }
 
-export const getConversation = async (id: string) => {
+export const getConversation = async (
+  id: string
+): Promise<ConversationRecord | undefined> => {
+  // 还没开始过对话时数据库文件不存在，直接返回空
+  if (!hasDatabase()) return undefined
+
   const rows = await getDb()
     .select()
     .from(conversations)
@@ -48,7 +43,12 @@ export const getConversation = async (id: string) => {
   return rows[0]
 }
 
-export const listConversations = async (limit = 50, offset = 0) => {
+export const listConversations = async (
+  limit = 50,
+  offset = 0
+): Promise<ConversationRecord[]> => {
+  if (!hasDatabase()) return []
+
   return await getDb()
     .select()
     .from(conversations)
@@ -64,11 +64,23 @@ export const renameConversation = async (id: string, title: string) => {
     .where(eq(conversations.id, id))
 }
 
+/** 记录会话最后使用的模型，不改动 updated_at */
+export const setConversationModel = async (id: string, model: string) => {
+  await getDb()
+    .update(conversations)
+    .set({ model })
+    .where(eq(conversations.id, id))
+}
+
 export const deleteConversation = async (id: string) => {
   await getDb().delete(conversations).where(eq(conversations.id, id))
 }
 
-export const listMessages = async (conversationId: string) => {
+export const listMessages = async (
+  conversationId: string
+): Promise<MessageRecord[]> => {
+  if (!hasDatabase()) return []
+
   return await getDb()
     .select()
     .from(messages)
@@ -81,7 +93,7 @@ export const appendMessage = async ({
   conversationId,
   role,
   content = ''
-}: AppendMessageInput) => {
+}: AppendMessageParams): Promise<MessageRecord> => {
   const db = getDb()
   const now = Date.now()
 
@@ -106,4 +118,23 @@ export const updateMessageContent = async (id: number, content: string) => {
 
 export const deleteMessage = async (id: number) => {
   await getDb().delete(messages).where(eq(messages.id, id))
+}
+
+/** 设置页存储概览：会话数、消息数与磁盘占用 */
+export const getStorageStats = async (): Promise<StorageStats> => {
+  if (!hasDatabase()) {
+    return { conversations: 0, messages: 0, sizeBytes: 0 }
+  }
+
+  const db = getDb()
+  const [conversationCount] = await db
+    .select({ value: count() })
+    .from(conversations)
+  const [messageCount] = await db.select({ value: count() }).from(messages)
+
+  return {
+    conversations: conversationCount.value,
+    messages: messageCount.value,
+    sizeBytes: getDatabaseSize()
+  }
 }

@@ -8,6 +8,8 @@ interface Conversation {
 
 interface ConversationGroupProps {
   activeId?: string
+  /** 正在流式输出的会话 id，对应项显示呼吸动画 */
+  streamingId?: string
   groupTitle: string
   conversations: Conversation[]
   onClick: (id: string) => void
@@ -16,6 +18,7 @@ interface ConversationGroupProps {
 export const ConversationGroup = ({
   onClick,
   activeId,
+  streamingId,
   groupTitle,
   conversations
 }: ConversationGroupProps) => {
@@ -53,16 +56,23 @@ export const ConversationGroup = ({
                 {title}
               </span>
 
-              {time && (
-                <span
-                  className={chainClassNames(
-                    'shrink-0 text-[10px] tabular-nums',
-                    active ? 'text-brand-700' : 'text-ink-400'
-                  )}
-                >
-                  {time}
-                </span>
-              )}
+              <span
+                className={chainClassNames(
+                  'flex shrink-0 items-center gap-1 text-[10px] tabular-nums',
+                  active ? 'text-brand-700' : 'text-ink-400'
+                )}
+              >
+                {streamingId === id && (
+                  <span
+                    aria-label="正在生成"
+                    className={chainClassNames(
+                      'size-1.5 rounded-full animate-pulse',
+                      active ? 'bg-brand-500' : 'bg-ink-400'
+                    )}
+                  />
+                )}
+                {time}
+              </span>
             </button>
           </Tooltip>
         )

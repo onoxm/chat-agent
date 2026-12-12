@@ -24,5 +24,14 @@ export const CHANNELS = {
   EXPORT_APP_CONFIG: 'export-app-config',
 
   OPEN_DIR: 'open-dir',
-  SELECT_DIR: 'select-dir'
+  SELECT_DIR: 'select-dir',
+
+  LIST_CONVERSATIONS: 'list-conversations',
+  CREATE_CONVERSATION: 'create-conversation',
+  LIST_CONVERSATION_MESSAGES: 'list-conversation-messages',
+  APPEND_MESSAGE: 'append-message',
+  UPDATE_MESSAGE: 'update-message',
+  GET_CONVERSATION: 'get-conversation',
+  SET_CONVERSATION_MODEL: 'set-conversation-model',
+  GET_STORAGE_STATS: 'get-storage-stats'
 } as const
