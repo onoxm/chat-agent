@@ -10,7 +10,6 @@ const initialState = {
   asideWidthScope: [200, 320],
   alwaysOnTop: false,
   maximized: false,
-  encryptionPassphrase: 'abcd123456',
   defaultModel: {} as ModelInfo,
   providers: [] as ModelInfo[],
   conversationsDataPath: '',

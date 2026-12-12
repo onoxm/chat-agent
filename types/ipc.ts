@@ -1,9 +1,9 @@
 import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron'
 import type { InitialStateType } from '@/store'
-import type { AgentOptions, ChatRequestOptions } from './agent'
+import type { ChatRequestOptions, ChatRequestPayload } from './agent'
 import { CHANNELS } from './channel'
 import type { CommunicationPayload, CommunicationType } from './communication'
-import type { ConfigPatch } from './config'
+import type { BackupRestoreResult, ConfigPatch } from './config'
 import type {
   AppendMessageParams,
   ConversationRecord,
@@ -11,7 +11,6 @@ import type {
   MessageRecord,
   StorageStats
 } from './db'
-import type { ModelInfo } from './model'
 import type { WindowAction } from './window-action'
 import type { WindowName } from './window-name'
 
@@ -21,29 +20,17 @@ export type IpcInvokeMap = {
     args: [state: 'maximized']
     result: boolean | undefined
   }
-  [CHANNELS.ENCRYPT_STR]: {
-    args: [password: string, str: string]
+  [CHANNELS.ENCRYPT_KEY]: {
+    args: [plain: string]
     result: string
   }
-  [CHANNELS.DECRYPT_STR]: {
-    args: [password: string, str: string]
+  [CHANNELS.EXPORT_BACKUP]: {
+    args: [password: string]
     result: string
   }
-  [CHANNELS.IMPORT_CONFIG]: {
-    args: []
-    result: ModelInfo[] | null
-  }
-  [CHANNELS.EXPORT_CONFIG]: {
-    args: [dir: string, config: unknown]
-    result: string
-  }
-  [CHANNELS.IMPORT_APP_CONFIG]: {
-    args: []
-    result: ConfigPatch | null
-  }
-  [CHANNELS.EXPORT_APP_CONFIG]: {
-    args: [dir: string, config: ConfigPatch]
-    result: string
+  [CHANNELS.IMPORT_BACKUP]: {
+    args: [password: string]
+    result: BackupRestoreResult | null
   }
   [CHANNELS.OPEN_DIR]: {
     args: [path: string]
@@ -175,14 +162,12 @@ export interface ElectronAPI {
   ) => void
   getCurrentWindowState: (state: 'maximized') => Promise<boolean | undefined>
 
-  encryptStr: (password: string, str: string) => Promise<string>
-  decryptStr: (password: string, str: string) => Promise<string>
-
-  importConfig: () => Promise<ModelInfo[] | null>
-  exportConfig: (dir: string, config: unknown) => Promise<string>
-
-  importAppConfig: () => Promise<ConfigPatch | null>
-  exportAppConfig: (dir: string, config: ConfigPatch) => Promise<string>
+  /** 用系统密钥服务加密 API Key，返回本机密文；明文不落渲染进程状态 */
+  encryptKey: (plain: string) => Promise<string>
+  /** 导出加密备份，返回写入路径；取消时返回空串 */
+  exportBackup: (password: string) => Promise<string>
+  /** 导入加密备份，取消时返回 null */
+  importBackup: (password: string) => Promise<BackupRestoreResult | null>
 
   /** 打开目录（传空串时打开桌面），返回空串表示成功 */
   openDir: (path: string) => Promise<string>
@@ -214,7 +199,7 @@ export interface ElectronAPI {
 
   /** 发起流式对话，返回取消函数（停止监听，不会再触发回调） */
   chatWithAgent: (
-    options: AgentOptions,
+    options: ChatRequestPayload,
     onChunk: (content: string) => void,
     onDone?: () => void,
     onError?: (message: string) => void

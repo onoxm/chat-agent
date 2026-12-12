@@ -7,11 +7,7 @@ import { useEffect, useRef } from 'react'
 import { SettingsPageLayout } from './SettingsPageLayout'
 
 export default () => {
-  const { providers, encryptionPassphrase, defaultModel } = useStore([
-    'providers',
-    'encryptionPassphrase',
-    'defaultModel'
-  ])
+  const { providers, defaultModel } = useStore(['providers', 'defaultModel'])
 
   const broadcastTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const pendingDefault = useRef<ModelInfo | null>(null)
@@ -93,39 +89,10 @@ export default () => {
     sendProviders(newProviders, true)
   }
 
-  const importModels = async () => {
-    try {
-      const imported = await window.api.importConfig()
-
-      if (!imported) return
-
-      useStore.setState({ providers: imported })
-      sendProviders(imported, true)
-
-      // 尚未设置默认模型时，导入后默认使用第一个
-      if (!defaultModel.label && imported.length) {
-        useStore.setState({ defaultModel: imported[0] })
-        window.api.sendState('main', 'defaultModel', imported[0])
-      }
-
-      toast.success('导入成功')
-    } catch {
-      toast.error('导入失败：配置文件格式不正确')
-    }
-  }
-
-  const exportModels = async () => {
-    const filePath = await window.api.exportConfig('', providers)
-
-    if (filePath) toast.success('导出成功')
-  }
-
   return (
     <SettingsPageLayout
       title="模型设置"
       subtitle="配置对话使用的模型服务，支持本地 Ollama 与 OpenAI 兼容接口。"
-      onImport={importModels}
-      onExport={exportModels}
       onAdd={addModel}
       size="large"
     >
@@ -159,7 +126,6 @@ export default () => {
               label={model.label}
               url={model.url}
               apiKey={model.apiKey}
-              password={encryptionPassphrase}
               isDefault={isSameModel(model, defaultModel)}
               updateModel={modelInfo => updateModel(modelInfo, i)}
               onSetDefault={() => setDefaultModel(model)}

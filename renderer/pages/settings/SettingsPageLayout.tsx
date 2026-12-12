@@ -1,14 +1,11 @@
 import { Button } from '@/components'
-import { DownloadSimpleIcon, ExportIcon, PlusIcon } from '@phosphor-icons/react'
+import { PlusIcon } from '@phosphor-icons/react'
 import { chainClassNames } from 'ono-react-element'
-import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 interface SettingsPageLayoutProps {
   title: string
   subtitle: string
-  onImport?: () => void
-  onExport?: () => void
   onAdd?: () => void
   children: React.ReactNode
   size?: 'small' | 'large'
@@ -17,41 +14,11 @@ interface SettingsPageLayoutProps {
 export const SettingsPageLayout = ({
   title,
   subtitle,
-  onImport,
-  onExport,
   onAdd,
   children,
   size = 'small'
 }: SettingsPageLayoutProps) => {
   const { t } = useTranslation()
-
-  const btnList = useMemo(() => {
-    const list = [
-      {
-        title: 'import',
-        label: t('settingsPage.importButton'),
-        icon: DownloadSimpleIcon,
-        onClick: onImport
-      },
-      {
-        title: 'export',
-        label: t('settingsPage.exportButton'),
-        icon: ExportIcon,
-        onClick: onExport
-      }
-    ]
-
-    if (onAdd) {
-      list.push({
-        title: 'add',
-        label: t('settingsPage.addButton'),
-        icon: PlusIcon,
-        onClick: onAdd
-      })
-    }
-
-    return list
-  }, [onAdd])
 
   return (
     <div
@@ -70,19 +37,10 @@ export const SettingsPageLayout = ({
           </p>
         </div>
 
-        {onImport && onExport && (
-          <div className="flex shrink-0 items-center gap-2">
-            {btnList.map(({ title, label, icon, onClick }) => (
-              <Button
-                key={title}
-                icon={icon}
-                variant={title === 'add' ? 'primary' : 'default'}
-                onClick={onClick}
-              >
-                {label}
-              </Button>
-            ))}
-          </div>
+        {onAdd && (
+          <Button icon={PlusIcon} variant="primary" onClick={onAdd}>
+            {t('settingsPage.addButton')}
+          </Button>
         )}
       </header>
 

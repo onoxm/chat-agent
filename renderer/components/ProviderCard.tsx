@@ -1,13 +1,7 @@
-import { NEW_FORMAT_PREFIX } from '@common'
-import {
-  CheckIcon,
-  EyeClosedIcon,
-  EyeIcon,
-  TrashIcon
-} from '@phosphor-icons/react'
+import { CheckIcon, TrashIcon } from '@phosphor-icons/react'
 import type { ModelInfo } from '@types'
 import { chainClassNames, toast, Tooltip } from 'ono-react-element'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Input } from './Input'
 import { getModelBadge, getModelProvider } from './modelDisplay'
 
@@ -15,95 +9,50 @@ interface ProviderCardProps {
   label: string
   url: string
   apiKey: string
-  password: string
   isDefault: boolean
   updateModel: (modelInfo: Partial<ModelInfo>) => void
   onSetDefault: () => void
   deleteModel: () => void
 }
 
-// 加解密的成本主要在 scrypt，按「口令 + 密文」缓存明文，避免切换页面重复派生
-const plainCache = new Map<string, Promise<string>>()
-
-const cacheKey = (password: string, cipher: string) =>
-  `${password}\u0000${cipher}`
-
-const decryptCached = (password: string, cipher: string) => {
-  const key = cacheKey(password, cipher)
-  const cached = plainCache.get(key)
-
-  if (cached) return cached
-
-  const pending = window.api.decryptStr(password, cipher)
-  plainCache.set(key, pending)
-  pending.catch(() => plainCache.delete(key))
-
-  return pending
-}
-
 export const ProviderCard = ({
   label,
   url,
   apiKey,
-  password,
   isDefault,
   updateModel,
   onSetDefault,
   deleteModel
 }: ProviderCardProps) => {
-  const [showApiKey, setShowApiKey] = useState(false)
+  // Key 只写不读：输入框永远为空，只有用户新输入的内容才会提交给主进程加密
   const [innerApiKey, setInnerApiKey] = useState('')
-  // 已落库的明文，用于失焦时判断是否需要重新加密
-  const savedPlainRef = useRef('')
+  const [saving, setSaving] = useState(false)
 
-  useEffect(() => {
-    if (!apiKey) return
-
-    let cancelled = false
-
-    decryptCached(password, apiKey)
-      .then(plain => {
-        if (cancelled) return
-
-        setInnerApiKey(plain)
-        savedPlainRef.current = plain
-
-        // 旧版 safeStorage 密文无法用新方案解密：清空存储并提示重填
-        if (!apiKey.startsWith(NEW_FORMAT_PREFIX)) {
-          toast.warning('旧版 ApiKey 已失效，请重新填写')
-          setInnerApiKey('')
-          savedPlainRef.current = ''
-          updateModel({ apiKey: '' })
-        }
-      })
-      .catch(() => {
-        if (cancelled) return
-
-        console.error('ApiKey 解密失败')
-        toast.warning('ApiKey 解密失败，请重新填写')
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [apiKey, password])
-
-  // 失焦时才加密，避免每次按键都触发一次 IPC + scrypt
   const commitApiKey = async () => {
     const next = innerApiKey.trim()
 
-    if (next === savedPlainRef.current) return
+    // 留空表示保持原值，避免编辑其它字段时误清空
+    if (!next || saving) return
 
-    if (!next) {
-      savedPlainRef.current = ''
-      updateModel({ apiKey: '' })
-      return
+    setSaving(true)
+
+    try {
+      const encrypted = await window.api.encryptKey(next)
+
+      updateModel({ apiKey: encrypted })
+      setInnerApiKey('')
+      toast.success('API Key 已更新')
+    } catch {
+      toast.error('API Key 保存失败，请重试')
+    } finally {
+      setSaving(false)
     }
+  }
 
-    const encrypted = await window.api.encryptStr(password, next)
-    plainCache.set(cacheKey(password, encrypted), Promise.resolve(next))
-    savedPlainRef.current = next
-    updateModel({ apiKey: encrypted })
+  const clearApiKey = () => {
+    updateModel({ apiKey: '' })
+    setInnerApiKey('')
+    toast.success('已清除 API Key')
   }
 
   return (
@@ -184,30 +133,50 @@ export const ProviderCard = ({
         </label>
 
         <div className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-500 text-ink-500">API Key</span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-500 text-ink-500">API Key</span>
 
-          <div className="relative">
-            <Input
-              size="md"
-              type={showApiKey ? 'text' : 'password'}
-              className="pr-9"
-              value={innerApiKey}
-              placeholder="留空则使用本地 Ollama"
-              spellCheck={false}
-              onChange={event => setInnerApiKey(event.target.value)}
-              onBlur={commitApiKey}
-            />
+            <div className="flex items-center gap-2">
+              <span
+                className={chainClassNames(
+                  'text-[10px]',
+                  apiKey ? 'text-success-600' : 'text-ink-400'
+                )}
+              >
+                {apiKey ? '已配置' : '未配置'}
+              </span>
 
-            <button
-              type="button"
-              title={showApiKey ? '隐藏 API Key' : '显示 API Key'}
-              aria-label={showApiKey ? '隐藏 API Key' : '显示 API Key'}
-              className="absolute right-1 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-[7px] text-ink-400 transition-colors hover:bg-surface-subtle hover:text-ink-700"
-              onClick={() => setShowApiKey(value => !value)}
-            >
-              {showApiKey ? <EyeIcon size={15} /> : <EyeClosedIcon size={15} />}
-            </button>
+              {apiKey && (
+                <button
+                  type="button"
+                  className="text-[10px] text-ink-400 transition-colors hover:text-danger-600"
+                  onClick={clearApiKey}
+                >
+                  清除
+                </button>
+              )}
+            </div>
           </div>
+
+          <Input
+            size="md"
+            type="password"
+            value={innerApiKey}
+            placeholder={
+              apiKey ? '已配置，留空表示不修改' : '留空则使用本地 Ollama'
+            }
+            spellCheck={false}
+            disabled={saving}
+            onChange={event => setInnerApiKey(event.target.value)}
+            onBlur={commitApiKey}
+            onKeyDown={event => {
+              if (event.key === 'Enter') event.currentTarget.blur()
+            }}
+          />
+          <span className="text-[10px] leading-[1.5] text-ink-400">
+            出于安全考虑不回显已有 Key；Key
+            由系统密钥服务加密，仅主进程解密使用。
+          </span>
         </div>
       </div>
     </article>

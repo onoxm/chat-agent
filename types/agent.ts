@@ -8,8 +8,15 @@ export interface AgentOptions {
   messages: Message[]
 }
 
+/** 渲染进程发起的请求只包含模型标识，apiKey 由主进程从配置中解密补齐 */
+export interface ChatRequestPayload {
+  model: string
+  url: string
+  messages: Message[]
+}
+
 /** 主进程收到的流式请求参数，requestId 用于把响应分片对应回渲染进程的那次请求 */
-export interface ChatRequestOptions extends AgentOptions {
+export interface ChatRequestOptions extends ChatRequestPayload {
   requestId: string
 }
 

@@ -1,20 +1,34 @@
-import { Input, SliderList, Tag } from '@/components'
-import { pickConfig, useStore } from '@/store'
+import { Button, Input, SliderList, Tag } from '@/components'
+import { useStore } from '@/store'
 import {
   CheckCircleIcon,
   DesktopIcon,
+  DownloadSimpleIcon,
   HardDriveIcon,
   KeyIcon,
   MoonIcon,
   SunIcon,
+  UploadSimpleIcon,
+  XIcon,
   type Icon
 } from '@phosphor-icons/react'
-import { type ConfigPatch, type InitialStateType } from '@types'
-import { toast, type ThemeMode } from 'ono-react-element'
-import { useEffect, useState } from 'react'
+import { type InitialStateType } from '@types'
+import { Dialog, toast, type ThemeMode } from 'ono-react-element'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CommonCard } from './CommonCard'
 import { SettingsPageLayout } from './SettingsPageLayout'
+
+const dialogStyle = {
+  width: 380,
+  maxWidth: 'calc(100vw - 48px)',
+  padding: 0,
+  borderRadius: 14,
+  color: 'var(--color-ink-900)',
+  background: 'var(--color-surface-base)',
+  boxShadow:
+    '0 32px 64px -24px rgba(15, 18, 24, 0.5), 0 0 0 1px rgba(15, 18, 24, 0.04)'
+}
 
 const themeOptions: {
   value: ThemeMode
@@ -33,21 +47,12 @@ const languageOptions: { value: string; label: string }[] = [
 
 export default () => {
   const { i18n } = useTranslation()
-  const { theme, language, encryptionPassphrase, providers, defaultModel } =
-    useStore([
-      'theme',
-      'language',
-      'encryptionPassphrase',
-      'providers',
-      'defaultModel'
-    ])
+  const { theme, language } = useStore(['theme', 'language'])
 
-  const [passphrase, setPassphrase] = useState(encryptionPassphrase)
-  const [savingPassphrase, setSavingPassphrase] = useState(false)
-
-  useEffect(() => {
-    setPassphrase(encryptionPassphrase)
-  }, [encryptionPassphrase])
+  const [backupMode, setBackupMode] = useState<'export' | 'import' | null>(null)
+  const [backupPassword, setBackupPassword] = useState('')
+  const [backupConfirm, setBackupConfirm] = useState('')
+  const [backupBusy, setBackupBusy] = useState(false)
 
   const themeIndex = Math.max(
     0,
@@ -73,86 +78,78 @@ export default () => {
     window.api.sendState('all', 'language', next)
   }
 
-  // 修改口令：先用旧口令解出明文，再用新口令重新加密，避免已有 Key 无法解密
-  const savePassphrase = async () => {
-    const next = passphrase.trim()
-
-    if (!next || next === encryptionPassphrase || savingPassphrase) {
-      setPassphrase(encryptionPassphrase)
-      return
-    }
-
-    setSavingPassphrase(true)
-
-    try {
-      const nextProviders = await Promise.all(
-        providers.map(async model => {
-          if (!model.apiKey) return model
-
-          const plain = await window.api.decryptStr(
-            encryptionPassphrase,
-            model.apiKey
-          )
-
-          return { ...model, apiKey: await window.api.encryptStr(next, plain) }
-        })
-      )
-
-      const defaultIndex = providers.findIndex(
-        item =>
-          item.label === defaultModel.label && item.url === defaultModel.url
-      )
-      const nextDefaultModel =
-        defaultIndex >= 0 ? nextProviders[defaultIndex] : defaultModel
-
-      useStore.setState({
-        encryptionPassphrase: next,
-        providers: nextProviders,
-        defaultModel: nextDefaultModel
-      })
-      window.api.sendState('main', 'providers', nextProviders)
-      window.api.sendState('main', 'defaultModel', nextDefaultModel)
-      window.api.sendState('main', 'encryptionPassphrase', next)
-      toast.success('加密口令已更新')
-    } catch {
-      setPassphrase(encryptionPassphrase)
-      toast.error('原口令无法解密已有 API Key，请检查后重试')
-    } finally {
-      setSavingPassphrase(false)
-    }
-  }
-
   const broadcast = <K extends keyof InitialStateType>(
     type: K,
     data: InitialStateType[K]
   ) => window.api.sendState('all', type, data)
 
-  const importSettings = async () => {
-    try {
-      const imported = await window.api.importAppConfig()
-
-      if (!imported) return
-
-      useStore.setState(imported)
-
-      // 广播给其它窗口，让主题、语言、模型等立即生效
-      for (const key of Object.keys(imported) as (keyof ConfigPatch)[]) {
-        const value = imported[key]
-        if (value !== undefined) broadcast(key, value)
-      }
-
-      toast.success('配置导入成功')
-    } catch {
-      toast.error('导入失败：配置文件格式不正确')
-    }
+  const openBackup = (mode: 'export' | 'import') => {
+    setBackupPassword('')
+    setBackupConfirm('')
+    setBackupMode(mode)
   }
 
-  const exportSettings = async () => {
-    const config = pickConfig(useStore.getState())
+  const closeBackup = () => {
+    if (backupBusy) return
 
-    const filePath = await window.api.exportAppConfig('', config)
+    setBackupMode(null)
+  }
 
-    if (filePath) toast.success('导出成功')
+  const submitBackup = async () => {
+    if (!backupMode) return
+
+    if (backupPassword.length < 8) return toast.warning('备份密码至少 8 位')
+
+    if (backupMode === 'export' && backupPassword !== backupConfirm)
+      return toast.warning('两次输入的密码不一致')
+
+    setBackupBusy(true)
+
+    try {
+      if (backupMode === 'export') {
+        const filePath = await window.api.exportBackup(backupPassword)
+
+        if (filePath) toast.success('加密备份已导出')
+      } else {
+        const result = await window.api.importBackup(backupPassword)
+
+        if (result) {
+          useStore.setState({
+            ...result.settings,
+            providers: result.providers,
+            defaultModel: result.defaultModel
+          })
+
+          // 广播给其它窗口，让设置与模型立即生效
+          const { settings } = result
+
+          if (settings.theme !== undefined) broadcast('theme', settings.theme)
+          if (settings.language !== undefined)
+            broadcast('language', settings.language)
+          if (settings.asideShow !== undefined)
+            broadcast('asideShow', settings.asideShow)
+          if (settings.asideWidth !== undefined)
+            broadcast('asideWidth', settings.asideWidth)
+          if (settings.asideWidthScope !== undefined)
+            broadcast('asideWidthScope', settings.asideWidthScope)
+          if (settings.alwaysOnTop !== undefined)
+            broadcast('alwaysOnTop', settings.alwaysOnTop)
+
+          broadcast('providers', result.providers)
+          broadcast('defaultModel', result.defaultModel)
+
+          toast.success('备份恢复成功')
+        }
+      }
+
+      setBackupMode(null)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+
+      toast.error(message.split('Error: ').pop() || '备份操作失败')
+    } finally {
+      setBackupBusy(false)
+    }
   }
 
   const appearanceList = [
@@ -190,21 +187,23 @@ export default () => {
     {
       icon: <KeyIcon size={14} />,
       title: 'API Key',
-      subtitle: '加密口令用于保护 Key，修改后会自动重新加密',
-      value: (
-        <Input
-          type="password"
-          value={passphrase}
-          placeholder="设置加密口令"
-          spellCheck={false}
-          disabled={savingPassphrase}
-          onChange={event => setPassphrase(event.target.value)}
-          onBlur={savePassphrase}
-          onKeyDown={event => {
-            if (event.key === 'Enter') event.currentTarget.blur()
-          }}
-        />
-      )
+      subtitle: '由系统密钥服务加密，仅主进程解密使用',
+      value: <Tag>已加密</Tag>
+    }
+  ]
+
+  const backupList = [
+    {
+      icon: <DownloadSimpleIcon size={14} />,
+      title: '导出加密备份',
+      subtitle: '包含通用设置与模型，敏感内容整体加密',
+      value: <Button onClick={() => openBackup('export')}>导出</Button>
+    },
+    {
+      icon: <UploadSimpleIcon size={14} />,
+      title: '导入加密备份',
+      subtitle: '输入导出时设置的备份密码即可恢复',
+      value: <Button onClick={() => openBackup('import')}>导入</Button>
     }
   ]
 
@@ -212,8 +211,6 @@ export default () => {
     <SettingsPageLayout
       title="常规设置"
       subtitle="调整界面外观与显示语言，所有修改会立即生效。"
-      onImport={importSettings}
-      onExport={exportSettings}
     >
       <div className="flex flex-col gap-3">
         <CommonCard
@@ -228,12 +225,101 @@ export default () => {
           list={dataPrivacyList}
           footer="对话内容仅在你发起请求时发送给所选的模型服务，不会经过任何中转服务器。"
         />
+
+        <CommonCard
+          title="备份与恢复"
+          subtitle="换机迁移时恢复模型、口令与通用设置"
+          list={backupList}
+          footer="备份密码不会保存在本机；忘记密码将无法恢复该备份。"
+        />
       </div>
 
       <p className="mt-4 flex items-center justify-center gap-1.5 text-[10.5px] text-ink-400">
         <CheckCircleIcon size={13} className="shrink-0 text-success-600" />
         设置会自动保存，无需手动确认
       </p>
+
+      {backupMode && (
+        <Dialog
+          dialogClose={closeBackup}
+          maskColor="rgba(15, 18, 24, 0.34)"
+          className="overflow-hidden"
+          style={dialogStyle}
+        >
+          <div className="flex items-start justify-between gap-3 border-b border-line-200 px-4 pt-3.5 pb-3">
+            <div>
+              <h2 className="text-[13px] font-600 text-ink-900">
+                {backupMode === 'export' ? '导出加密备份' : '导入加密备份'}
+              </h2>
+              <p className="mt-0.75 text-[10.5px] leading-[1.6] text-ink-400">
+                {backupMode === 'export'
+                  ? '备份含模型与加密口令，全部敏感内容用备份密码加密'
+                  : '恢复会覆盖本机模型与加密口令，请确认后继续'}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              title="关闭"
+              aria-label="关闭"
+              className="flex size-7 shrink-0 items-center justify-center rounded-[7px] text-ink-400 transition-colors hover:bg-surface-subtle hover:text-ink-700"
+              onClick={closeBackup}
+            >
+              <XIcon size={14} />
+            </button>
+          </div>
+
+          <div className="flex flex-col gap-2.5 px-4 py-3.5">
+            <Input
+              type="password"
+              value={backupPassword}
+              placeholder="备份密码（至少 8 位）"
+              spellCheck={false}
+              autoFocus
+              disabled={backupBusy}
+              onChange={event => setBackupPassword(event.target.value)}
+              onKeyDown={event => {
+                if (event.key === 'Enter') submitBackup()
+              }}
+            />
+
+            {backupMode === 'export' && (
+              <Input
+                type="password"
+                value={backupConfirm}
+                placeholder="再次输入备份密码"
+                spellCheck={false}
+                disabled={backupBusy}
+                onChange={event => setBackupConfirm(event.target.value)}
+                onKeyDown={event => {
+                  if (event.key === 'Enter') submitBackup()
+                }}
+              />
+            )}
+
+            <p className="rounded-[9px] border border-line-200 bg-surface-subtle px-2.5 py-2.25 text-[10.5px] leading-[1.6] text-ink-500">
+              备份密码仅用于加密本次导出的文件，不会写入本地配置。
+            </p>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 border-t border-line-200 bg-surface-subtle px-4 py-3">
+            <Button disabled={backupBusy} onClick={closeBackup}>
+              取消
+            </Button>
+            <Button
+              variant="primary"
+              disabled={backupBusy}
+              onClick={submitBackup}
+            >
+              {backupBusy
+                ? '处理中…'
+                : backupMode === 'export'
+                  ? '导出'
+                  : '导入'}
+            </Button>
+          </div>
+        </Dialog>
+      )}
     </SettingsPageLayout>
   )
 }

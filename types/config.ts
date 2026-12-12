@@ -10,10 +10,50 @@ export const CONFIG_KEYS = [
   'alwaysOnTop',
   'defaultModel',
   'providers',
-  'encryptionPassphrase',
   'conversationsDataPath'
 ] as const
 
 export type ConfigState = Pick<InitialStateType, (typeof CONFIG_KEYS)[number]>
 
 export type ConfigPatch = Partial<ConfigState>
+
+/** 明文设置；conversationsDataPath 是机器相关路径，不写入备份 */
+export type BackupSettings = Omit<ConfigPatch, 'conversationsDataPath'>
+
+/** 备份包中加密的内容，apiKey 为明文（整块由备份密码加密） */
+export interface BackupPayload {
+  providers: ConfigState['providers']
+  defaultModel: ConfigState['defaultModel']
+}
+
+export const BACKUP_KIND = 'chat-agent-backup'
+export const BACKUP_VERSION = 1
+
+export interface BackupEnvelope {
+  kind: typeof BACKUP_KIND
+  version: typeof BACKUP_VERSION
+  createdAt: string
+  settings: BackupSettings
+  secrets: {
+    kdf: {
+      name: 'scrypt'
+      N: number
+      r: number
+      p: number
+      salt: string
+    }
+    cipher: {
+      alg: 'aes-256-gcm'
+      iv: string
+      tag: string
+      data: string
+    }
+  }
+}
+
+/** 导入备份后返回给渲染进程的应用结果，apiKey 已重新用本机 safeStorage 加密 */
+export interface BackupRestoreResult {
+  settings: BackupSettings
+  providers: ConfigState['providers']
+  defaultModel: ConfigState['defaultModel']
+}

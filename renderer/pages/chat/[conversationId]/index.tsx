@@ -23,11 +23,7 @@ const notifyConversationsChanged = () =>
 export default () => {
   const { conversationId } = useParams()
   const navigate = useNavigate()
-  const { defaultModel, providers, encryptionPassphrase } = useStore([
-    'defaultModel',
-    'providers',
-    'encryptionPassphrase'
-  ])
+  const { defaultModel, providers } = useStore(['defaultModel', 'providers'])
 
   const [model, setModel] = useState<ModelInfo>(() =>
     resolveModel(defaultModel, providers)
@@ -45,7 +41,6 @@ export default () => {
   const [value, setValue] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
   const [isStreaming, setIsStreaming] = useState(false)
-  const [decryptedApiKey, setDecryptedApiKey] = useState('')
   const [showToBottom, setShowToBottom] = useState(false)
 
   const messagesRef = useRef<HTMLDivElement>(null)
@@ -218,7 +213,6 @@ export default () => {
       {
         model: model.label,
         url: model.url,
-        apiKey: decryptedApiKey,
         messages: history
       },
       content => {
@@ -281,37 +275,6 @@ export default () => {
     if (!messagesRef.current) return
     messagesRef.current.scrollTop = messagesRef.current.scrollHeight
   }, [messages])
-
-  useEffect(() => {
-    let cancelled = false
-
-    const decrypt = async () => {
-      if (!model.apiKey || !encryptionPassphrase) {
-        setDecryptedApiKey('')
-        return
-      }
-
-      try {
-        const apiKey = await window.api.decryptStr(
-          encryptionPassphrase,
-          model.apiKey
-        )
-
-        if (!cancelled) setDecryptedApiKey(apiKey)
-      } catch {
-        if (cancelled) return
-
-        setDecryptedApiKey('')
-        toast.warning('API Key 解密失败，请在「模型」页重新填写')
-      }
-    }
-
-    decrypt()
-
-    return () => {
-      cancelled = true
-    }
-  }, [model.apiKey, encryptionPassphrase])
 
   return (
     <>

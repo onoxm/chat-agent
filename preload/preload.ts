@@ -48,15 +48,9 @@ const api: ElectronAPI = {
     return () => ipcRenderer.removeListener(channel, listener)
   },
 
-  encryptStr: (password, str) => invoke(CHANNELS.ENCRYPT_STR, password, str),
-  decryptStr: (password, str) => invoke(CHANNELS.DECRYPT_STR, password, str),
-
-  importConfig: () => invoke(CHANNELS.IMPORT_CONFIG),
-  exportConfig: (dir, config) => invoke(CHANNELS.EXPORT_CONFIG, dir, config),
-
-  importAppConfig: () => invoke(CHANNELS.IMPORT_APP_CONFIG),
-  exportAppConfig: (dir, config) =>
-    invoke(CHANNELS.EXPORT_APP_CONFIG, dir, config),
+  encryptKey: plain => invoke(CHANNELS.ENCRYPT_KEY, plain),
+  exportBackup: password => invoke(CHANNELS.EXPORT_BACKUP, password),
+  importBackup: password => invoke(CHANNELS.IMPORT_BACKUP, password),
 
   openDir: path => invoke(CHANNELS.OPEN_DIR, path),
   selectDir: path => invoke(CHANNELS.SELECT_DIR, path),

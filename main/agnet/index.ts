@@ -7,6 +7,7 @@ import { StateGraph } from '@langchain/langgraph'
 import { CHANNELS, type ChatStreamPayload } from '@types'
 import { AIMessage, BaseMessage, HumanMessage } from 'langchain'
 import { z } from 'zod/v4'
+import { resolveProviderApiKey } from '../security'
 import { defineSendAction } from '../ipc/define'
 import { createModel } from './agent'
 
@@ -55,7 +56,10 @@ export const chatWithAgent = defineSendAction(
         new MessagesPlaceholder('messages')
       ])
 
-      const chain = pt.pipe(createModel(rest))
+      // apiKey 只存在于主进程：按模型标识从配置中读取并解密
+      const apiKey = resolveProviderApiKey(rest.model, rest.url)
+
+      const chain = pt.pipe(createModel({ ...rest, apiKey }))
 
       async function llmNode(state: TState) {
         const stream = await chain.stream(

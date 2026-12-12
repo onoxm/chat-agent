@@ -11,17 +11,13 @@ export const CHANNELS = {
   SEND_WINDOW_STATE: 'send-window-state',
   ON_WINDOW_STATE: 'on-window-state',
 
-  ENCRYPT_STR: 'encrypt-str',
-  DECRYPT_STR: 'decrypt-str',
-
-  IMPORT_CONFIG: 'import-config',
-  EXPORT_CONFIG: 'export-config',
+  ENCRYPT_KEY: 'encrypt-key',
 
   GET_CONFIG: 'get-config',
   SET_CONFIG: 'set-config',
 
-  IMPORT_APP_CONFIG: 'import-app-config',
-  EXPORT_APP_CONFIG: 'export-app-config',
+  EXPORT_BACKUP: 'export-backup',
+  IMPORT_BACKUP: 'import-backup',
 
   OPEN_DIR: 'open-dir',
   SELECT_DIR: 'select-dir',

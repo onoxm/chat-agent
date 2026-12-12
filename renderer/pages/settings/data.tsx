@@ -96,7 +96,7 @@ const DialogHeader = ({
 }
 
 export default () => {
-  const { conversationsDataPath } = useStore(['conversationsDataPath'])
+  const conversationsDataPath = useStore('conversationsDataPath')
   const [stats, setStats] = useState<StorageStats | null>(null)
   const [importOpen, setImportOpen] = useState(false)
   const [clearOpen, setClearOpen] = useState(false)
