@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
 import started from 'electron-squirrel-startup'
 import { ipcAction } from './ipc'
+import { ensureConversationsDataPath } from './store'
 import { createTray } from './tray'
 import { windowManager } from './window'
 import { confirmQuitIfRunning, needsQuitConfirm } from './window/quitGuard'
@@ -14,6 +15,9 @@ if (started) {
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
+  // 先补全对话数据目录，窗口加载后读到的配置不会是空字符串
+  ensureConversationsDataPath()
+
   windowManager.create()
 
   // const appMenu = Menu.getApplicationMenu()?.items ?? [];

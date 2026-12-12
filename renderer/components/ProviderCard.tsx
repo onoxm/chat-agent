@@ -8,6 +8,7 @@ import {
 import type { ModelInfo } from '@types'
 import { chainClassNames, toast, Tooltip } from 'ono-react-element'
 import { useEffect, useRef, useState } from 'react'
+import { Input } from './Input'
 import { getModelBadge, getModelProvider } from './modelDisplay'
 
 interface ProviderCardProps {
@@ -20,9 +21,6 @@ interface ProviderCardProps {
   onSetDefault: () => void
   deleteModel: () => void
 }
-
-const fieldInputClass =
-  'w-full h-8.5 px-2.5 rounded-[9px] border border-line-200 bg-surface-base text-[12.5px] text-ink-900 outline-none transition placeholder:text-ink-400 focus:border-brand-500/65 focus:shadow-[0_0_0_3px_var(--color-brand-softer)]'
 
 // 加解密的成本主要在 scrypt，按「口令 + 密文」缓存明文，避免切换页面重复派生
 const plainCache = new Map<string, Promise<string>>()
@@ -159,8 +157,8 @@ export const ProviderCard = ({
       <div className="mt-3.5 flex flex-col gap-2.5">
         <label className="flex flex-col gap-1.5">
           <span className="text-[11px] font-500 text-ink-500">模型名称</span>
-          <input
-            className={fieldInputClass}
+          <Input
+            size="md"
             value={label}
             placeholder="例如 deepseek-r1"
             spellCheck={false}
@@ -173,8 +171,8 @@ export const ProviderCard = ({
 
         <label className="flex flex-col gap-1.5">
           <span className="text-[11px] font-500 text-ink-500">服务地址</span>
-          <input
-            className={fieldInputClass}
+          <Input
+            size="md"
             value={url}
             placeholder="http://127.0.0.1:11434 或 https://api.openai.com/v1"
             spellCheck={false}
@@ -189,9 +187,10 @@ export const ProviderCard = ({
           <span className="text-[11px] font-500 text-ink-500">API Key</span>
 
           <div className="relative">
-            <input
+            <Input
+              size="md"
               type={showApiKey ? 'text' : 'password'}
-              className={chainClassNames(fieldInputClass, 'pr-9')}
+              className="pr-9"
               value={innerApiKey}
               placeholder="留空则使用本地 Ollama"
               spellCheck={false}

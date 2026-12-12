@@ -1,11 +1,5 @@
 import { CHANNELS, WindowAction } from '@types'
-import {
-  app,
-  BrowserWindow,
-  dialog,
-  shell,
-  type OpenDialogOptions
-} from 'electron'
+import { BrowserWindow, dialog, shell, type OpenDialogOptions } from 'electron'
 import { mkdir } from 'node:fs/promises'
 import { defineInvokeAction, defineSendAction } from './define'
 
@@ -13,13 +7,10 @@ export const openDir = defineInvokeAction(
   CHANNELS.OPEN_DIR,
   'settings',
   async (_, dirPath) => {
-    // 渲染进程传入的路径优先，避免路径还在防抖落盘时读到旧值
-    const dir = dirPath || app.getPath('desktop')
+    // 路径在应用初始化时已补全，自定义目录可能尚未创建，打开前先保证存在
+    await mkdir(dirPath, { recursive: true })
 
-    // 自定义目录可能尚未创建，打开前先保证存在
-    await mkdir(dir, { recursive: true })
-
-    return shell.openPath(dir)
+    return shell.openPath(dirPath)
   }
 )
 
@@ -31,7 +22,7 @@ export const selectDir = defineInvokeAction(
 
     const options: OpenDialogOptions = {
       title: '选择目录',
-      defaultPath: dirPath || app.getPath('desktop'),
+      defaultPath: dirPath,
       properties: ['openDirectory', 'createDirectory']
     }
 

@@ -140,10 +140,8 @@ export default () => {
     {
       icon: <FolderOpenIcon size={14} />,
       title: '存储位置',
-      subtitle: conversationsDataPath || '桌面（默认）',
-      subtitleClassName: conversationsDataPath
-        ? 'truncate font-mono text-[10px]'
-        : undefined,
+      subtitle: conversationsDataPath,
+      subtitleClassName: 'truncate font-mono text-[10px]',
       value: (
         <div className="flex shrink-0 items-center gap-1.5">
           <Button icon={FolderOpenIcon} onClick={openConversationsDir}>
@@ -216,32 +214,15 @@ export default () => {
           title="存储概览"
           subtitle="本机对话数据库的使用情况"
           list={storageList}
-        >
-          <div className="flex items-start gap-1.5 border-t border-line-200 px-4 py-2.75 text-[10.5px] leading-[1.6] text-ink-400">
-            <ShieldCheckIcon
-              size={13}
-              className="mt-px shrink-0 text-brand-500"
-            />
-            <span>卸载应用不会自动删除该目录，重装后可继续使用原有对话。</span>
-          </div>
-        </CommonCard>
+          footer="卸载应用不会自动删除该目录，重装后可继续使用原有对话。"
+        />
 
         <CommonCard
           title="导入与导出"
           subtitle="迁移或备份对话记录"
           list={transferList}
-        >
-          <div className="flex items-start gap-1.5 border-t border-line-200 px-4 py-2.75 text-[10.5px] leading-[1.6] text-ink-400">
-            <ShieldCheckIcon
-              size={13}
-              className="mt-px shrink-0 text-brand-500"
-            />
-            <span>
-              导出文件包含完整对话正文，请妥善保管；加密的 API Key
-              不会写入对话备份。
-            </span>
-          </div>
-        </CommonCard>
+          footer="导出文件包含完整对话正文，请妥善保管；加密的 API Key 不会写入对话备份。"
+        />
 
         <CommonCard
           title="备份与清理"

@@ -1,6 +1,6 @@
 import { event } from '@/event'
 import { useStore } from '@/store'
-import { CHANNELS, InitialStateType, WindowAction } from '@types'
+import { CHANNELS, InitialStateType } from '@types'
 import { useTheme } from 'ono-react-element'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -11,11 +11,7 @@ export const useInitial = () => {
   const navigate = useNavigate()
 
   const { i18n } = useTranslation()
-  const { theme, language, alwaysOnTop } = useStore([
-    'theme',
-    'language',
-    'alwaysOnTop'
-  ])
+  const { theme, language } = useStore(['theme', 'language'])
 
   const redirectWindow = () => {
     const windowName = (new URLSearchParams(location.search).get('window') ??
@@ -50,11 +46,6 @@ export const useInitial = () => {
   useEffect(() => {
     if (language) i18n.changeLanguage(language)
   }, [language])
-
-  useEffect(() => {
-    if (alwaysOnTop !== undefined)
-      window.api.windowAction(WindowAction.AlwaysOnTop, alwaysOnTop)
-  }, [alwaysOnTop])
 
   // 首次加载时同步窗口当前是否最大化
   useEffect(() => {

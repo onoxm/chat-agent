@@ -1,8 +1,9 @@
 import { ipcAction } from '@main/ipc'
-import { confirmQuitIfRunning, needsQuitConfirm } from './quitGuard'
 import { CHANNELS, WindowName } from '@types'
 import { BrowserWindow, BrowserWindowConstructorOptions } from 'electron'
 import path from 'node:path'
+import { confirmQuitIfRunning, needsQuitConfirm } from './quitGuard'
+import { configStore } from '@main/store'
 
 type WindowServiceOptions = BrowserWindowConstructorOptions & {
   windowName?: WindowName
@@ -33,10 +34,15 @@ export class WindowService {
 
     if (this.hasWindow(windowName)) return this.getWindow(windowName)!
 
-    const win = new BrowserWindow({
-      ...basicWindowOptions,
-      ...rest
-    })
+    const windowOptions = { ...basicWindowOptions, ...rest }
+
+    if (windowName === 'main') {
+      Object.assign(windowOptions, {
+        alwaysOnTop: configStore.get('alwaysOnTop')
+      })
+    }
+
+    const win = new BrowserWindow(windowOptions)
 
     this.#loadWindow(win, windowName)
 

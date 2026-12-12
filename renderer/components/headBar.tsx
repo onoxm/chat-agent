@@ -76,9 +76,11 @@ export const HeadBar = () => {
                 : ''
             )}
             onClick={() => {
-              if (action === WindowAction.AlwaysOnTop)
-                useStore.setState({ alwaysOnTop: !alwaysOnTop })
-              else windowAction(action)
+              if (action === WindowAction.AlwaysOnTop) {
+                const bl = !alwaysOnTop
+                useStore.setState({ alwaysOnTop: bl })
+                window.api.windowAction(WindowAction.AlwaysOnTop, bl)
+              } else windowAction(action)
             }}
           >
             <Icon size={16} />

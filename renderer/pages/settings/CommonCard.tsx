@@ -1,3 +1,4 @@
+import { ShieldCheckIcon } from '@phosphor-icons/react'
 import { chainClassNames } from 'ono-react-element'
 import { ReactNode } from 'react'
 
@@ -20,6 +21,7 @@ interface CommonCardProps {
   subtitle: string
   list: CommonCardItemWithIconProps[]
   children?: ReactNode
+  footer?: string
 }
 
 const CommonCardItem = ({
@@ -109,7 +111,8 @@ export const CommonCard = ({
   title,
   subtitle,
   list,
-  children
+  children,
+  footer
 }: CommonCardProps) => {
   return (
     <section className="overflow-hidden rounded-[13px] border border-line-200 bg-surface-base shadow-[0_1px_2px_rgba(23,26,33,0.04)]">
@@ -124,6 +127,16 @@ export const CommonCard = ({
         return <CommonCardItem key={item.title} {...item} />
       })}
       {children}
+
+      {footer && (
+        <div className="flex items-start gap-1.5 border-t border-line-200 px-4 py-2.75 text-[10.5px] leading-[1.6] text-ink-400">
+          <ShieldCheckIcon
+            size={13}
+            className="mt-px shrink-0 text-brand-500"
+          />
+          <span>{footer}</span>
+        </div>
+      )}
     </section>
   )
 }
