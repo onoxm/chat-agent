@@ -97,7 +97,8 @@ export const listMessages = async (
 export const appendMessage = async ({
   conversationId,
   role,
-  content = ''
+  content = '',
+  model = ''
 }: AppendMessageParams): Promise<MessageRecord> => {
   const db = getDb()
   const now = Date.now()
@@ -105,7 +106,7 @@ export const appendMessage = async ({
   return db.transaction(async tx => {
     const inserted = await tx
       .insert(messages)
-      .values({ conversationId, role, content, createdAt: now })
+      .values({ conversationId, role, content, model, createdAt: now })
       .returning()
 
     await tx

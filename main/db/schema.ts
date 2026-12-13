@@ -27,6 +27,8 @@ export const messages = sqliteTable(
       .references(() => conversations.id, { onDelete: 'cascade' }),
     role: text('role', { enum: ['user', 'assistant'] }).notNull(),
     content: text('content').notNull(),
+    /** 生成该条回答使用的模型，仅 assistant 消息有值 */
+    model: text('model').notNull().default(''),
     createdAt: integer('created_at').notNull()
   },
   table => [

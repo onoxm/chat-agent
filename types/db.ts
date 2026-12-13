@@ -23,6 +23,8 @@ export interface MessageRecord {
   conversationId: string
   role: Role
   content: string
+  /** 生成该条回答使用的模型，空串表示历史数据未记录 */
+  model: string
   createdAt: number
 }
 
@@ -37,6 +39,8 @@ export interface AppendMessageParams {
   conversationId: string
   role: Role
   content?: string
+  /** 仅 assistant 消息需要，记录生成该回答的模型 */
+  model?: string
 }
 
 /** 对话存储的统计信息，sizeBytes 包含 WAL 等附属文件 */

@@ -48,6 +48,10 @@ const migrations: Array<(db: DatabaseSync) => void> = [
     db.exec(
       "ALTER TABLE conversations ADD COLUMN verbosity TEXT NOT NULL DEFAULT 'detailed'"
     )
+  },
+  // v5：记录每条回答使用的模型，避免切换模型后历史回答跟着改名
+  db => {
+    db.exec("ALTER TABLE messages ADD COLUMN model TEXT NOT NULL DEFAULT ''")
   }
 ]
 

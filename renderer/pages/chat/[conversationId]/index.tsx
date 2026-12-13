@@ -3,7 +3,7 @@ import { getModePrompt, PROMPT_MODES } from '@/constants/promptModes'
 import { composeSystemPrompt } from '@/constants/verbosity'
 import { useStore } from '@/store'
 import { Message, ModelInfo, Verbosity } from '@types'
-import { ArrowDownIcon } from '@phosphor-icons/react'
+import { ArrowDownIcon, CopyIcon, SparkleIcon } from '@phosphor-icons/react'
 import { toast } from 'ono-react-element'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
@@ -21,6 +21,22 @@ const resolveModel = (defaultModel: ModelInfo, providers: ModelInfo[]) =>
 /** 通知侧边栏重新拉取会话列表 */
 const notifyConversationsChanged = () =>
   window.dispatchEvent(new Event('conversations-changed'))
+
+/** 消息额外带上时间与生成模型，用于气泡下方与回答头部展示 */
+type ChatMessage = Message & { createdAt?: number; model?: string }
+
+/** 今天只显示时分，更早的消息补上日期 */
+const formatMessageTime = (time?: number) => {
+  if (!time) return ''
+
+  const date = new Date(time)
+  const pad = (value: number) => String(value).padStart(2, '0')
+  const clock = `${pad(date.getHours())}:${pad(date.getMinutes())}`
+
+  if (date.toDateString() === new Date().toDateString()) return clock
+
+  return `${date.getMonth() + 1}月${date.getDate()}日 ${clock}`
+}
 
 export default () => {
   const { conversationId } = useParams()
@@ -64,7 +80,7 @@ export default () => {
     setModel(next)
   }
   const [value, setValue] = useState('')
-  const [messages, setMessages] = useState<Message[]>([])
+  const [messages, setMessages] = useState<ChatMessage[]>([])
   const [isStreaming, setIsStreaming] = useState(false)
   const [showToBottom, setShowToBottom] = useState(false)
   // 新会话页选择的提示词；null 表示使用默认「通用」模式
@@ -169,7 +185,14 @@ export default () => {
     ]).then(([records, conversation]) => {
       if (cancelled) return
 
-      setMessages(records.map(({ role, content }) => ({ role, content })))
+      setMessages(
+        records.map(({ role, content, createdAt, model: messageModel }) => ({
+          role,
+          content,
+          createdAt,
+          model: messageModel
+        }))
+      )
 
       // 恢复该会话最后使用的模型；找不到对应模型时显示默认模型
       conversationModelRef.current = conversation?.model ?? ''
@@ -224,12 +247,20 @@ export default () => {
 
     const history: Message[] = [
       ...messages,
-      { role: 'user', content: userContent }
+      { role: 'user', content: userContent, createdAt: Date.now() }
     ]
 
     setValue('')
     // 先追加一条空的 assistant 消息，流式分片都往这条里拼
-    setMessages([...history, { role: 'assistant', content: '' }])
+    setMessages([
+      ...history,
+      {
+        role: 'assistant',
+        content: '',
+        model: model.label,
+        createdAt: Date.now()
+      }
+    ])
     setIsStreaming(true)
 
     try {
@@ -251,7 +282,8 @@ export default () => {
       const assistantRecord = await window.api.appendMessage({
         conversationId: targetId,
         role: 'assistant',
-        content: ''
+        content: '',
+        model: model.label
       })
 
       pendingMessageRef.current = { id: assistantRecord.id, content: '' }
@@ -332,6 +364,15 @@ export default () => {
     )
   }
 
+  const handleCopyMessage = async (content: string) => {
+    try {
+      await navigator.clipboard.writeText(content)
+      toast.success('已复制')
+    } catch {
+      toast.error('复制失败')
+    }
+  }
+
   useEffect(() => {
     if (!messagesRef.current) return
     messagesRef.current.scrollTop = messagesRef.current.scrollHeight
@@ -350,23 +391,86 @@ export default () => {
           <div
             ref={messagesRef}
             onScroll={handleMessagesScroll}
-            className="h-full w-full flex flex-col gap-2 p-4 overflow-x-hidden overflow-y-auto scroll-smooth"
+            className="h-full w-full overflow-x-hidden overflow-y-auto scroll_vertical px-6 py-5"
           >
-            {messages.map(({ role, content }, i) => {
-              const isThinking =
-                role === 'assistant' && content === '' && isStreaming
+            <div className="mx-auto flex w-full max-w-[720px] flex-col">
+              {messages.map(
+                ({ role, content, createdAt, model: messageModel }, i) => {
+                  const isThinking =
+                    role === 'assistant' && content === '' && isStreaming
+                  const isLast = i === messages.length - 1
+                  // 历史消息没有记录模型时回退到当前选择，避免胶囊空着
+                  const shownModel = messageModel || model.label
 
-              return (
-                <p className="select-text" key={i}>
-                  <strong>{role}:</strong>{' '}
-                  {isThinking ? (
-                    <span className="text-ink-400 animate-pulse">思考中…</span>
-                  ) : (
-                    content
-                  )}
-                </p>
-              )
-            })}
+                  if (role === 'user')
+                    return (
+                      <div
+                        key={i}
+                        className="mb-6 flex flex-col items-end gap-1.25"
+                      >
+                        <p className="max-w-[78%] whitespace-pre-wrap wrap-break-word select-text rounded-[13px_13px_4px_13px] border border-brand-500/15 bg-brand-soft px-3.25 py-2.25 text-[13px] leading-[1.7] text-ink-900">
+                          {content}
+                        </p>
+
+                        <span className="text-[10px] tabular-nums text-ink-400">
+                          {formatMessageTime(createdAt)}
+                        </span>
+                      </div>
+                    )
+
+                  return (
+                    <div key={i} className="mb-6">
+                      <div className="mb-1.75 flex items-center gap-2">
+                        <span className="flex size-6.5 shrink-0 items-center justify-center rounded-[8px] bg-linear-to-br from-brand-500 to-brand-700 text-white shadow-[0_5px_12px_-6px_rgba(92,102,227,0.8)]">
+                          <SparkleIcon size={14} weight="fill" />
+                        </span>
+
+                        <span className="text-[12px] font-600 text-ink-900">
+                          ChatAgent
+                        </span>
+
+                        {shownModel && (
+                          <span className="rounded-full border border-line-200 bg-surface-base px-1.5 py-px text-[10px] font-500 text-ink-500">
+                            {shownModel}
+                          </span>
+                        )}
+
+                        <span className="ml-auto text-[10px] tabular-nums text-ink-400">
+                          {formatMessageTime(createdAt)}
+                        </span>
+                      </div>
+
+                      <div className="whitespace-pre-wrap wrap-break-word select-text text-[13px] leading-[1.85] text-ink-700">
+                        {isThinking ? (
+                          <span className="animate-pulse text-ink-400">
+                            思考中…
+                          </span>
+                        ) : (
+                          content
+                        )}
+
+                        {isStreaming && isLast && (
+                          <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse rounded-[2px] bg-brand-500" />
+                        )}
+                      </div>
+
+                      {!isThinking && content && !isStreaming && (
+                        <div className="mt-2 flex items-center">
+                          <button
+                            type="button"
+                            aria-label="复制回答"
+                            onClick={() => handleCopyMessage(content)}
+                            className="flex size-6.5 items-center justify-center rounded-[7px] text-ink-400 transition-colors hover:bg-surface-subtle hover:text-ink-700"
+                          >
+                            <CopyIcon size={14} />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )
+                }
+              )}
+            </div>
           </div>
 
           {showToBottom && (
