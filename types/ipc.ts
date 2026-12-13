@@ -9,7 +9,8 @@ import type {
   ConversationRecord,
   CreateConversationParams,
   MessageRecord,
-  StorageStats
+  StorageStats,
+  Verbosity
 } from './db'
 import type { WindowAction } from './window-action'
 import type { WindowName } from './window-name'
@@ -68,6 +69,10 @@ export type IpcInvokeMap = {
   }
   [CHANNELS.SET_CONVERSATION_MODEL]: {
     args: [id: string, model: string]
+    result: void
+  }
+  [CHANNELS.SET_CONVERSATION_VERBOSITY]: {
+    args: [id: string, verbosity: Verbosity]
     result: void
   }
   [CHANNELS.GET_STORAGE_STATS]: {
@@ -183,6 +188,7 @@ export interface ElectronAPI {
   updateMessage: (id: number, content: string) => Promise<void>
   getConversation: (id: string) => Promise<ConversationRecord | undefined>
   setConversationModel: (id: string, model: string) => Promise<void>
+  setConversationVerbosity: (id: string, verbosity: Verbosity) => Promise<void>
 
   /** 对话存储统计，用于设置页展示 */
   getStorageStats: () => Promise<StorageStats>

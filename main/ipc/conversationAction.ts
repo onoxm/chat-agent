@@ -6,6 +6,7 @@ import {
   listConversations,
   listMessages,
   setConversationModel,
+  setConversationVerbosity,
   updateMessageContent
 } from '@main/db'
 import { CHANNELS } from '@types'
@@ -51,6 +52,12 @@ export const setConversationModelAction = defineInvokeAction(
   CHANNELS.SET_CONVERSATION_MODEL,
   'main',
   (_, id, model) => setConversationModel(id, model)
+)
+
+export const setConversationVerbosityAction = defineInvokeAction(
+  CHANNELS.SET_CONVERSATION_VERBOSITY,
+  'main',
+  (_, id, verbosity) => setConversationVerbosity(id, verbosity)
 )
 
 export const getStorageStatsAction = defineInvokeAction(

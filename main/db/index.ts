@@ -9,5 +9,6 @@ export {
   listMessages,
   renameConversation,
   setConversationModel,
+  setConversationVerbosity,
   updateMessageContent
 } from './conversationRepository'

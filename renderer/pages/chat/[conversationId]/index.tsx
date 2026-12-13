@@ -1,7 +1,8 @@
 import { ChatComposerWrap } from '@/components'
 import { getModePrompt, PROMPT_MODES } from '@/constants/promptModes'
+import { composeSystemPrompt } from '@/constants/verbosity'
 import { useStore } from '@/store'
-import { Message, ModelInfo } from '@types'
+import { Message, ModelInfo, Verbosity } from '@types'
 import { ArrowDownIcon } from '@phosphor-icons/react'
 import { toast } from 'ono-react-element'
 import { useEffect, useRef, useState } from 'react'
@@ -70,6 +71,8 @@ export default () => {
   const [draftPrompt, setDraftPrompt] = useState<string | null>(null)
   // 已有会话在数据库里记录的系统提示词，空串表示跟随默认「通用」模式
   const [conversationPrompt, setConversationPrompt] = useState('')
+  // 回答详略程度，默认「详细」
+  const [verbosity, setVerbosity] = useState<Verbosity>('detailed')
 
   const defaultPrompt = getModePrompt(promptModes, 'general')
   const modePrompts = PROMPT_MODES.map(mode => ({
@@ -81,6 +84,15 @@ export default () => {
     conversationId === 'new'
       ? (draftPrompt ?? defaultPrompt)
       : conversationPrompt || defaultPrompt
+
+  // 切换详略：新会话只在本地生效，发送时随创建落到数据库
+  const handleVerbosityChange = (next: Verbosity) => {
+    setVerbosity(next)
+
+    if (conversationId && conversationId !== 'new') {
+      void window.api.setConversationVerbosity(conversationId, next)
+    }
+  }
 
   const messagesRef = useRef<HTMLDivElement>(null)
   // 保存最新路由 id：从 "new" 跳转到真实 id 时，回调里捕获的 conversationId 仍是旧值
@@ -140,6 +152,7 @@ export default () => {
       conversationModelRef.current = ''
       setConversationPrompt('')
       setDraftPrompt(null)
+      setVerbosity('detailed')
       return
     }
 
@@ -161,6 +174,7 @@ export default () => {
       // 恢复该会话最后使用的模型；找不到对应模型时显示默认模型
       conversationModelRef.current = conversation?.model ?? ''
       setConversationPrompt(conversation?.systemPrompt ?? '')
+      setVerbosity(conversation?.verbosity ?? 'detailed')
 
       const matched = providers.find(item => item.label === conversation?.model)
 
@@ -196,7 +210,8 @@ export default () => {
         title: userContent.slice(0, 30),
         model: model.label,
         // 把新会话页的选择固化到会话，之后不再受全局默认变化影响
-        systemPrompt: activeSystemPrompt
+        systemPrompt: activeSystemPrompt,
+        verbosity
       })
 
       targetId = conversation.id
@@ -258,7 +273,7 @@ export default () => {
       {
         model: model.label,
         url: model.url,
-        systemPrompt: activeSystemPrompt,
+        systemPrompt: composeSystemPrompt(activeSystemPrompt, verbosity),
         messages: history
       },
       content => {
@@ -375,6 +390,8 @@ export default () => {
         onMessageChange={setValue}
         providers={providers}
         onSend={handleSendMessage}
+        verbosity={verbosity}
+        onVerbosityChange={handleVerbosityChange}
       />
     </>
   )

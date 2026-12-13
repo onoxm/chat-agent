@@ -29,5 +29,6 @@ export const CHANNELS = {
   UPDATE_MESSAGE: 'update-message',
   GET_CONVERSATION: 'get-conversation',
   SET_CONVERSATION_MODEL: 'set-conversation-model',
+  SET_CONVERSATION_VERBOSITY: 'set-conversation-verbosity',
   GET_STORAGE_STATS: 'get-storage-stats'
 } as const

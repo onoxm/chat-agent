@@ -9,6 +9,7 @@ import {
   listConversationMessagesAction,
   listConversationsAction,
   setConversationModelAction,
+  setConversationVerbosityAction,
   updateMessageAction
 } from './conversationAction'
 import { getConfig, setConfig } from './configAction'
@@ -39,5 +40,6 @@ export const ipcAction = collectIpcActions([
   updateMessageAction,
   getConversationAction,
   setConversationModelAction,
+  setConversationVerbosityAction,
   getStorageStatsAction
 ])

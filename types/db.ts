@@ -1,13 +1,18 @@
 import type { Role } from './agent'
 
 /** 会话记录，时间均为毫秒时间戳 */
+/** 回答详略程度：详细为默认，简洁会追加风格指令 */
+export type Verbosity = 'detailed' | 'concise'
+
 export interface ConversationRecord {
   id: string
   title: string
   /** 最后一次使用的模型 label，空串表示未记录 */
   model: string
-  /** 会话使用的系统提示词，空串表示跟随全局默认 */
+  /** 会话使用的系统提示词，空串表示跟随默认「通用」模式 */
   systemPrompt: string
+  /** 回答详略程度 */
+  verbosity: Verbosity
   createdAt: number
   updatedAt: number
 }
@@ -25,6 +30,7 @@ export interface CreateConversationParams {
   title?: string
   model?: string
   systemPrompt?: string
+  verbosity?: Verbosity
 }
 
 export interface AppendMessageParams {

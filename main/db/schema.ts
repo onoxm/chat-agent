@@ -8,6 +8,9 @@ export const conversations = sqliteTable(
     title: text('title').notNull(),
     model: text('model').notNull().default(''),
     systemPrompt: text('system_prompt').notNull().default(''),
+    verbosity: text('verbosity', { enum: ['detailed', 'concise'] })
+      .notNull()
+      .default('detailed'),
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at').notNull()
   },

@@ -25,8 +25,8 @@ export const ConversationGroup = ({
   const { ref, truncated } = useTruncated<HTMLSpanElement>()
 
   return (
-    <div className="flex flex-col">
-      <p className="mb-[5px] mt-3.5 px-2 text-[10.5px] font-600 tracking-[0.06em] text-ink-400">
+    <div className="flex flex-col gap-1.25">
+      <p className="mt-3.5 px-2 text-[10.5px] font-600 tracking-[0.06em] text-ink-400">
         {groupTitle}
       </p>
 

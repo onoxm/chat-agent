@@ -6,6 +6,8 @@ export const ChatComposerWrap = ({
   providers,
   model,
   setModel,
+  verbosity,
+  onVerbosityChange,
   message,
   onMessageChange,
   onSend
@@ -20,6 +22,8 @@ export const ChatComposerWrap = ({
         onMessageChange={onMessageChange}
         providers={providers}
         onSend={onSend}
+        verbosity={verbosity}
+        onVerbosityChange={onVerbosityChange}
       />
       <p className="text-2.5 text-ink-400 tracking-[0.01em]">
         Enter 发送 · Shift + Enter 换行

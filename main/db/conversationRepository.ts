@@ -3,7 +3,8 @@ import type {
   ConversationRecord,
   CreateConversationParams,
   MessageRecord,
-  StorageStats
+  StorageStats,
+  Verbosity
 } from '@types'
 import { asc, count, desc, eq } from 'drizzle-orm'
 import { randomUUID } from 'node:crypto'
@@ -13,7 +14,8 @@ import { conversations, messages } from './schema'
 export const createConversation = async ({
   title = '新对话',
   model = '',
-  systemPrompt = ''
+  systemPrompt = '',
+  verbosity = 'detailed'
 }: CreateConversationParams = {}): Promise<ConversationRecord> => {
   const now = Date.now()
   const conversation: ConversationRecord = {
@@ -21,6 +23,7 @@ export const createConversation = async ({
     title,
     model,
     systemPrompt,
+    verbosity,
     createdAt: now,
     updatedAt: now
   }
@@ -71,6 +74,17 @@ export const setConversationModel = async (id: string, model: string) => {
   await getDb()
     .update(conversations)
     .set({ model })
+    .where(eq(conversations.id, id))
+}
+
+/** 记录会话的回答详略程度，不改动 updated_at */
+export const setConversationVerbosity = async (
+  id: string,
+  verbosity: Verbosity
+) => {
+  await getDb()
+    .update(conversations)
+    .set({ verbosity })
     .where(eq(conversations.id, id))
 }
 
