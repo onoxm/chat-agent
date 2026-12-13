@@ -1,45 +1,33 @@
+import type { PromptMode } from '@/constants/promptModes'
 import {
-  BookOpenIcon,
+  CheckCircleIcon,
   CodeIcon,
-  ListBulletsIcon,
-  PencilSimpleIcon
+  PencilSimpleIcon,
+  SparkleIcon,
+  TranslateIcon,
+  type Icon
 } from '@phosphor-icons/react'
-import { SuggestionButton } from './SuggestionButton'
+import { chainClassNames } from 'ono-react-element'
 
-const suggestions = [
-  {
-    icon: CodeIcon,
-    title: '审查一段代码',
-    desc: '找出潜在的 bug 与性能问题',
-    prompt: '帮我审查这段代码，找出潜在的 bug 和性能问题：'
-  },
-  {
-    icon: BookOpenIcon,
-    title: '解释一个概念',
-    desc: '用类比讲清复杂的技术原理',
-    prompt: '用通俗的类比，帮我讲清楚这个概念：'
-  },
-  {
-    icon: PencilSimpleIcon,
-    title: '起草一段文案',
-    desc: '邮件、公告、产品说明都可以',
-    prompt: '帮我起草一段产品更新公告，语气专业但友好：'
-  },
-  {
-    icon: ListBulletsIcon,
-    title: '整理零散笔记',
-    desc: '把想法变成结构清晰的大纲',
-    prompt: '把这些零散的想法整理成一份结构清晰的大纲：'
-  }
-]
+const modeIcons: Record<string, Icon> = {
+  general: SparkleIcon,
+  code: CodeIcon,
+  writing: PencilSimpleIcon,
+  translate: TranslateIcon
+}
 
 interface NewConversationPanelProps {
-  /** 点击建议卡片时把预设提问回填到输入框 */
-  onPickPrompt?: (prompt: string) => void
+  /** 当前生效的系统提示词，用于高亮对应的模式 */
+  systemPrompt: string
+  /** 已合并用户自定义提示词的模式列表 */
+  modes: PromptMode[]
+  onSelectMode: (prompt: string) => void
 }
 
 export const NewConversationPanel = ({
-  onPickPrompt
+  systemPrompt,
+  modes,
+  onSelectMode
 }: NewConversationPanelProps) => {
   return (
     <div className="flex flex-1 items-center justify-center overflow-y-auto px-6 py-5">
@@ -48,17 +36,61 @@ export const NewConversationPanel = ({
           今天想聊点什么？
         </h1>
 
-        <div className="mx-auto mt-[26px] grid max-w-[600px] grid-cols-2 gap-2.5 text-left">
-          {suggestions.map(({ icon: Icon, title, desc, prompt }) => (
-            <SuggestionButton
-              key={title}
-              title={title}
-              desc={desc}
-              prompt={prompt}
-              Icon={Icon}
-              onPickPrompt={prompt => onPickPrompt?.(prompt)}
-            />
-          ))}
+        <p className="mt-2 text-[11.5px] text-ink-400">
+          选择对话模式，会影响本次对话的回答方式
+        </p>
+
+        <div className="mx-auto mt-[22px] grid max-w-[600px] grid-cols-2 gap-2.5 text-left">
+          {modes.map(({ key, label, desc, prompt }) => {
+            const Icon = modeIcons[key]
+            const active = systemPrompt === prompt
+
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => onSelectMode(prompt)}
+                className={chainClassNames(
+                  'relative flex items-start gap-[11px] rounded-[12px] border px-[14px] py-[13px] transition-[border-color,background-color,box-shadow] duration-180',
+                  active
+                    ? 'border-brand-solid bg-brand-soft'
+                    : 'border-line-200 bg-surface-base hover:border-brand-solid/45 hover:shadow-[0_10px_24px_-16px_rgba(23,26,33,0.4)]'
+                )}
+              >
+                <span
+                  className={chainClassNames(
+                    'grid size-8 flex-none place-items-center rounded-[9px]',
+                    active
+                      ? 'bg-brand-solid text-on-brand'
+                      : 'bg-brand-soft text-brand-solid'
+                  )}
+                >
+                  <Icon size={16} />
+                </span>
+
+                <span className="flex min-w-0 flex-col gap-[3px]">
+                  <span
+                    className={chainClassNames(
+                      'text-[12.5px] font-600',
+                      active ? 'text-brand-700' : 'text-ink-900'
+                    )}
+                  >
+                    {label}
+                  </span>
+                  <span className="text-[11px] leading-[1.6] text-ink-400">
+                    {desc}
+                  </span>
+                </span>
+
+                {active && (
+                  <CheckCircleIcon
+                    size={15}
+                    className="absolute top-[11px] right-[11px] text-brand-solid"
+                  />
+                )}
+              </button>
+            )
+          })}
         </div>
       </div>
     </div>

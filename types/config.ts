@@ -1,5 +1,8 @@
 import type { InitialStateType } from '@/store'
 
+/** 内置对话模式的标识 */
+export type PromptModeKey = 'general' | 'code' | 'writing' | 'translate'
+
 /** 需要持久化到本地配置文件的字段 */
 export const CONFIG_KEYS = [
   'theme',
@@ -8,6 +11,7 @@ export const CONFIG_KEYS = [
   'asideWidth',
   'asideWidthScope',
   'alwaysOnTop',
+  'promptModes',
   'defaultModel',
   'providers',
   'conversationsDataPath'

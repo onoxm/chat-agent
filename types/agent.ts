@@ -8,10 +8,11 @@ export interface AgentOptions {
   messages: Message[]
 }
 
-/** 渲染进程发起的请求只包含模型标识，apiKey 由主进程从配置中解密补齐 */
+/** 渲染进程发起的请求只包含模型标识与系统提示词，apiKey 由主进程从配置中解密补齐 */
 export interface ChatRequestPayload {
   model: string
   url: string
+  systemPrompt: string
   messages: Message[]
 }
 

@@ -1,6 +1,10 @@
 import { ipcAction } from '@main/ipc'
 import { CHANNELS, WindowName } from '@types'
-import { BrowserWindow, BrowserWindowConstructorOptions } from 'electron'
+import {
+  BrowserWindow,
+  BrowserWindowConstructorOptions,
+  nativeTheme
+} from 'electron'
 import path from 'node:path'
 import { confirmQuitIfRunning, needsQuitConfirm } from './quitGuard'
 import { configStore } from '@main/store'
@@ -22,6 +26,29 @@ const basicWindowOptions: WindowServiceOptions = {
   }
 }
 
+/** 各窗口的差异化启动配置，新增窗口时只在这里补一条，不用改 create 的控制流 */
+const windowPresets: Record<
+  WindowName,
+  () => Partial<BrowserWindowConstructorOptions>
+> = {
+  main: () => ({ alwaysOnTop: configStore.get('alwaysOnTop') }),
+  settings: () => ({
+    width: 920,
+    height: 700,
+    minWidth: 800,
+    minHeight: 600
+  })
+}
+
+/** 先铺与主题一致的底色，避免深色主题下窗口首帧闪白 */
+const windowBackgroundColor = () => {
+  const theme = configStore.get('theme')
+  const dark =
+    theme === 'dark' || (theme === 'system' && nativeTheme.shouldUseDarkColors)
+
+  return dark ? '#1c232d' : '#ffffff'
+}
+
 export class WindowService {
   private static instance: WindowService
   #windows: Map<WindowName, BrowserWindow>
@@ -34,12 +61,11 @@ export class WindowService {
 
     if (this.hasWindow(windowName)) return this.getWindow(windowName)!
 
-    const windowOptions = { ...basicWindowOptions, ...rest }
-
-    if (windowName === 'main') {
-      Object.assign(windowOptions, {
-        alwaysOnTop: configStore.get('alwaysOnTop')
-      })
+    const windowOptions = {
+      ...basicWindowOptions,
+      backgroundColor: windowBackgroundColor(),
+      ...windowPresets[windowName](),
+      ...rest
     }
 
     const win = new BrowserWindow(windowOptions)

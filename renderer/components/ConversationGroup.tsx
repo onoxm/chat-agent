@@ -56,23 +56,25 @@ export const ConversationGroup = ({
                 {title}
               </span>
 
-              <span
-                className={chainClassNames(
-                  'flex shrink-0 items-center gap-1 text-[10px] tabular-nums',
-                  active ? 'text-brand-700' : 'text-ink-400'
-                )}
-              >
-                {streamingId === id && (
-                  <span
-                    aria-label="正在生成"
-                    className={chainClassNames(
-                      'size-1.5 rounded-full animate-pulse',
-                      active ? 'bg-brand-500' : 'bg-ink-400'
-                    )}
-                  />
-                )}
-                {time}
-              </span>
+              {(time || streamingId === id) && (
+                <span
+                  className={chainClassNames(
+                    'flex shrink-0 items-center gap-1 text-[10px] tabular-nums',
+                    active ? 'text-brand-700' : 'text-ink-400'
+                  )}
+                >
+                  {streamingId === id && (
+                    <span
+                      aria-label="正在生成"
+                      className={chainClassNames(
+                        'size-1.5 rounded-full animate-pulse',
+                        active ? 'bg-brand-500' : 'bg-ink-400'
+                      )}
+                    />
+                  )}
+                  {time}
+                </span>
+              )}
             </button>
           </Tooltip>
         )

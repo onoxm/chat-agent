@@ -71,6 +71,7 @@ export const exportBackup = defineInvokeAction(
       asideWidth,
       asideWidthScope,
       alwaysOnTop,
+      promptModes,
       providers,
       defaultModel
     } = configStore.store
@@ -81,7 +82,8 @@ export const exportBackup = defineInvokeAction(
       asideShow,
       asideWidth,
       asideWidthScope,
-      alwaysOnTop
+      alwaysOnTop,
+      promptModes
     }
 
     const parsedProviders = providersSchema.safeParse(providers)

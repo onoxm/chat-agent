@@ -1,5 +1,10 @@
 import { defineGlobalState, defineMiddleware } from '@onoxm/react-tools'
-import { CONFIG_KEYS, type ConfigPatch, type ModelInfo } from '@types'
+import {
+  CONFIG_KEYS,
+  type ConfigPatch,
+  type ModelInfo,
+  type PromptModeKey
+} from '@types'
 import type { ThemeMode } from 'ono-react-element'
 
 const initialState = {
@@ -9,6 +14,7 @@ const initialState = {
   asideWidth: 240,
   asideWidthScope: [200, 320],
   alwaysOnTop: false,
+  promptModes: {} as Partial<Record<PromptModeKey, string>>,
   maximized: false,
   defaultModel: {} as ModelInfo,
   providers: [] as ModelInfo[],

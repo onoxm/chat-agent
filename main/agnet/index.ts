@@ -1,7 +1,7 @@
+import { SystemMessage } from '@langchain/core/messages'
 import {
   ChatPromptTemplate,
-  MessagesPlaceholder,
-  SystemMessagePromptTemplate
+  MessagesPlaceholder
 } from '@langchain/core/prompts'
 import { StateGraph } from '@langchain/langgraph'
 import { CHANNELS, type ChatStreamPayload } from '@types'
@@ -38,7 +38,7 @@ export const cancelChat = defineSendAction(
 export const chatWithAgent = defineSendAction(
   CHANNELS.CHAT_WITH_AGENT,
   'main',
-  async (event, { messages, requestId, ...rest }) => {
+  async (event, { messages, requestId, systemPrompt, ...rest }) => {
     const send = (payload: ChatStreamPayload) =>
       event.sender.send(CHANNELS.CHAT_WITH_AGENT_STREAM, payload)
 
@@ -49,10 +49,10 @@ export const chatWithAgent = defineSendAction(
     event.sender.once('destroyed', () => controller.abort())
 
     try {
+      // 直接用 SystemMessage 而非模板，避免用户提示词里的花括号被当成变量
+      const system = systemPrompt.trim()
       const pt = ChatPromptTemplate.fromMessages([
-        SystemMessagePromptTemplate.fromTemplate(
-          '你是一个健谈的AI助手，请结合上下文尽可能详细地回答用户问题。'
-        ),
+        ...(system ? [new SystemMessage(system)] : []),
         new MessagesPlaceholder('messages')
       ])
 

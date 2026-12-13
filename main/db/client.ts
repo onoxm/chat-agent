@@ -36,6 +36,12 @@ const migrations: Array<(db: DatabaseSync) => void> = [
     db.exec(
       "ALTER TABLE conversations ADD COLUMN model TEXT NOT NULL DEFAULT ''"
     )
+  },
+  // v3：记录每个会话使用的系统提示词，空串表示跟随全局默认
+  db => {
+    db.exec(
+      "ALTER TABLE conversations ADD COLUMN system_prompt TEXT NOT NULL DEFAULT ''"
+    )
   }
 ]
 

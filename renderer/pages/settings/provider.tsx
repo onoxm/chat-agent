@@ -14,6 +14,18 @@ export default () => {
 
   useEffect(() => () => clearTimeout(broadcastTimer.current), [])
 
+  // 旧配置的模型没有 id：补齐并持久化，保证卡片 key 稳定、删除后不会复用错实例
+  useEffect(() => {
+    if (providers.every(model => model.id)) return
+
+    const nextProviders = providers.map(model =>
+      model.id ? model : { ...model, id: crypto.randomUUID() }
+    )
+
+    useStore.setState({ providers: nextProviders })
+    window.api.sendState('main', 'providers', nextProviders)
+  }, [providers])
+
   // 输入类修改做防抖，避免每个按键都向主窗口广播一次
   const sendProviders = (list: ModelInfo[], immediate = false) => {
     clearTimeout(broadcastTimer.current)
@@ -83,7 +95,10 @@ export default () => {
     if (lastModel && !lastModel.label)
       return toast.warning('请先填写上一个模型的名称')
 
-    const newProviders = [...providers, { label: '', url: '', apiKey: '' }]
+    const newProviders = [
+      ...providers,
+      { id: crypto.randomUUID(), label: '', url: '', apiKey: '' }
+    ]
 
     useStore.setState({ providers: newProviders })
     sendProviders(newProviders, true)
@@ -94,7 +109,6 @@ export default () => {
       title="模型设置"
       subtitle="配置对话使用的模型服务，支持本地 Ollama 与 OpenAI 兼容接口。"
       onAdd={addModel}
-      size="large"
     >
       {providers.length === 0 ? (
         <div className="flex flex-col items-center rounded-[13px] border border-dashed border-line-300 bg-surface-base px-6 py-10 text-center">
@@ -122,7 +136,7 @@ export default () => {
         <div className="flex flex-col gap-2.5">
           {providers.map((model, i) => (
             <ProviderCard
-              key={model.label + model.url + model.apiKey}
+              key={model.id ?? i}
               label={model.label}
               url={model.url}
               apiKey={model.apiKey}

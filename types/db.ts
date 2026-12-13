@@ -6,6 +6,8 @@ export interface ConversationRecord {
   title: string
   /** 最后一次使用的模型 label，空串表示未记录 */
   model: string
+  /** 会话使用的系统提示词，空串表示跟随全局默认 */
+  systemPrompt: string
   createdAt: number
   updatedAt: number
 }
@@ -22,6 +24,7 @@ export interface MessageRecord {
 export interface CreateConversationParams {
   title?: string
   model?: string
+  systemPrompt?: string
 }
 
 export interface AppendMessageParams {

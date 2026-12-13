@@ -1,4 +1,5 @@
 import { ChatComposerWrap } from '@/components'
+import { getModePrompt, PROMPT_MODES } from '@/constants/promptModes'
 import { useStore } from '@/store'
 import { Message, ModelInfo } from '@types'
 import { ArrowDownIcon } from '@phosphor-icons/react'
@@ -23,11 +24,17 @@ const notifyConversationsChanged = () =>
 export default () => {
   const { conversationId } = useParams()
   const navigate = useNavigate()
-  const { defaultModel, providers } = useStore(['defaultModel', 'providers'])
+  const { defaultModel, providers, promptModes } = useStore([
+    'defaultModel',
+    'providers',
+    'promptModes'
+  ])
 
   const [model, setModel] = useState<ModelInfo>(() =>
     resolveModel(defaultModel, providers)
   )
+  // 用户手动选择过模型后，空会话不再跟随全局默认模型
+  const modelTouchedRef = useRef(false)
 
   // 模型列表变化（如修改口令后重新加密）时，同步选中模型的密文
   useEffect(() => {
@@ -38,10 +45,42 @@ export default () => {
         ) ?? prev
     )
   }, [providers])
+
+  // 回到空会话时重新跟随默认模型
+  useEffect(() => {
+    if (conversationId === 'new') modelTouchedRef.current = false
+  }, [conversationId])
+
+  // 空会话且未手动选择时，跟随默认模型（含首次拿到 providers 的场景）
+  useEffect(() => {
+    if (conversationId !== 'new' || modelTouchedRef.current) return
+
+    setModel(resolveModel(defaultModel, providers))
+  }, [conversationId, defaultModel, providers])
+
+  const handleSelectModel = (next: ModelInfo) => {
+    modelTouchedRef.current = true
+    setModel(next)
+  }
   const [value, setValue] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
   const [isStreaming, setIsStreaming] = useState(false)
   const [showToBottom, setShowToBottom] = useState(false)
+  // 新会话页选择的提示词；null 表示使用默认「通用」模式
+  const [draftPrompt, setDraftPrompt] = useState<string | null>(null)
+  // 已有会话在数据库里记录的系统提示词，空串表示跟随默认「通用」模式
+  const [conversationPrompt, setConversationPrompt] = useState('')
+
+  const defaultPrompt = getModePrompt(promptModes, 'general')
+  const modePrompts = PROMPT_MODES.map(mode => ({
+    ...mode,
+    prompt: getModePrompt(promptModes, mode.key)
+  }))
+
+  const activeSystemPrompt =
+    conversationId === 'new'
+      ? (draftPrompt ?? defaultPrompt)
+      : conversationPrompt || defaultPrompt
 
   const messagesRef = useRef<HTMLDivElement>(null)
   // 保存最新路由 id：从 "new" 跳转到真实 id 时，回调里捕获的 conversationId 仍是旧值
@@ -99,6 +138,8 @@ export default () => {
     if (conversationId === 'new') {
       setMessages([])
       conversationModelRef.current = ''
+      setConversationPrompt('')
+      setDraftPrompt(null)
       return
     }
 
@@ -119,6 +160,7 @@ export default () => {
 
       // 恢复该会话最后使用的模型；找不到对应模型时显示默认模型
       conversationModelRef.current = conversation?.model ?? ''
+      setConversationPrompt(conversation?.systemPrompt ?? '')
 
       const matched = providers.find(item => item.label === conversation?.model)
 
@@ -152,11 +194,14 @@ export default () => {
     if (conversationId === 'new') {
       const conversation = await window.api.createConversation({
         title: userContent.slice(0, 30),
-        model: model.label
+        model: model.label,
+        // 把新会话页的选择固化到会话，之后不再受全局默认变化影响
+        systemPrompt: activeSystemPrompt
       })
 
       targetId = conversation.id
       conversationModelRef.current = model.label
+      setConversationPrompt(activeSystemPrompt)
       skipLoadRef.current = targetId
       streamingConversationRef.current = targetId
       navigate(`/chat/${targetId}`, { replace: true })
@@ -213,6 +258,7 @@ export default () => {
       {
         model: model.label,
         url: model.url,
+        systemPrompt: activeSystemPrompt,
         messages: history
       },
       content => {
@@ -279,7 +325,11 @@ export default () => {
   return (
     <>
       {conversationId === 'new' ? (
-        <NewConversationPanel onPickPrompt={setValue} />
+        <NewConversationPanel
+          systemPrompt={activeSystemPrompt}
+          modes={modePrompts}
+          onSelectMode={setDraftPrompt}
+        />
       ) : (
         <div className="relative w-full flex-1 min-h-0">
           <div
@@ -319,7 +369,7 @@ export default () => {
 
       <ChatComposerWrap
         model={model}
-        setModel={setModel}
+        setModel={handleSelectModel}
         isStreaming={isStreaming}
         message={value}
         onMessageChange={setValue}

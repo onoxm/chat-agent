@@ -9,7 +9,7 @@ import { Outlet, useMatch, useNavigate } from 'react-router'
 interface ConversationItem {
   id: string
   title: string
-  time: string
+  time?: string
 }
 
 const startOfDay = (time: number) => {
@@ -19,12 +19,13 @@ const startOfDay = (time: number) => {
 }
 
 const formatConversationTime = (time: number, today: number) => {
+  // 只有今天显示时间，更早的分组本身已表达日期
+  if (time < today) return undefined
+
   const date = new Date(time)
   const pad = (value: number) => String(value).padStart(2, '0')
 
-  if (time >= today) return `${pad(date.getHours())}:${pad(date.getMinutes())}`
-
-  return `${date.getMonth() + 1}-${date.getDate()}`
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
 const groupConversations = (items: ConversationRecord[]) => {

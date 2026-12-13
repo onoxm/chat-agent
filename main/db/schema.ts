@@ -7,6 +7,7 @@ export const conversations = sqliteTable(
     id: text('id').primaryKey(),
     title: text('title').notNull(),
     model: text('model').notNull().default(''),
+    systemPrompt: text('system_prompt').notNull().default(''),
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at').notNull()
   },

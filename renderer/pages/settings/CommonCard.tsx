@@ -19,7 +19,7 @@ interface CommonCardItemWithIconProps extends CommonCardItemProps {
 interface CommonCardProps {
   title: string
   subtitle: string
-  list: CommonCardItemWithIconProps[]
+  list?: CommonCardItemWithIconProps[]
   children?: ReactNode
   footer?: string
 }
@@ -121,7 +121,7 @@ export const CommonCard = ({
         <p className="mt-0.75 text-[10.5px] text-ink-400">{subtitle}</p>
       </div>
 
-      {list.map(item => {
+      {list?.map(item => {
         if (item.icon)
           return <CommonCardItemWithIcon key={item.title} {...item} />
         return <CommonCardItem key={item.title} {...item} />

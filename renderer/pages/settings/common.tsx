@@ -1,4 +1,5 @@
 import { Button, Input, SliderList, Tag } from '@/components'
+import { getModePrompt, PROMPT_MODES } from '@/constants/promptModes'
 import { useStore } from '@/store'
 import {
   CheckCircleIcon,
@@ -12,7 +13,7 @@ import {
   XIcon,
   type Icon
 } from '@phosphor-icons/react'
-import { type InitialStateType } from '@types'
+import { type InitialStateType, type PromptModeKey } from '@types'
 import { Dialog, toast, type ThemeMode } from 'ono-react-element'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -47,7 +48,12 @@ const languageOptions: { value: string; label: string }[] = [
 
 export default () => {
   const { i18n } = useTranslation()
-  const { theme, language } = useStore(['theme', 'language'])
+  const { theme, language, promptModes } = useStore([
+    'theme',
+    'language',
+    'promptModes'
+  ])
+  const [selectedMode, setSelectedMode] = useState<PromptModeKey>('general')
 
   const [backupMode, setBackupMode] = useState<'export' | 'import' | null>(null)
   const [backupPassword, setBackupPassword] = useState('')
@@ -83,6 +89,13 @@ export default () => {
     data: InitialStateType[K]
   ) => window.api.sendState('all', type, data)
 
+  const currentPrompt = getModePrompt(promptModes, selectedMode)
+
+  const updateModePrompt = (value: string) =>
+    useStore.setState({
+      promptModes: { ...promptModes, [selectedMode]: value }
+    })
+
   const openBackup = (mode: 'export' | 'import') => {
     setBackupPassword('')
     setBackupConfirm('')
@@ -93,6 +106,19 @@ export default () => {
     if (backupBusy) return
 
     setBackupMode(null)
+  }
+
+  const broadcastList = {
+    result: ['defaultModel', 'providers'] as const,
+    settings: [
+      'theme',
+      'language',
+      'asideShow',
+      'asideWidth',
+      'asideWidthScope',
+      'alwaysOnTop',
+      'promptModes'
+    ] as const
   }
 
   const submitBackup = async () => {
@@ -123,20 +149,11 @@ export default () => {
           // 广播给其它窗口，让设置与模型立即生效
           const { settings } = result
 
-          if (settings.theme !== undefined) broadcast('theme', settings.theme)
-          if (settings.language !== undefined)
-            broadcast('language', settings.language)
-          if (settings.asideShow !== undefined)
-            broadcast('asideShow', settings.asideShow)
-          if (settings.asideWidth !== undefined)
-            broadcast('asideWidth', settings.asideWidth)
-          if (settings.asideWidthScope !== undefined)
-            broadcast('asideWidthScope', settings.asideWidthScope)
-          if (settings.alwaysOnTop !== undefined)
-            broadcast('alwaysOnTop', settings.alwaysOnTop)
+          broadcastList.settings.forEach(b => {
+            if (settings[b] !== undefined) broadcast(b, settings[b])
+          })
 
-          broadcast('providers', result.providers)
-          broadcast('defaultModel', result.defaultModel)
+          broadcastList.result.forEach(b => broadcast(b, result[b]))
 
           toast.success('备份恢复成功')
         }
@@ -214,6 +231,47 @@ export default () => {
     >
       <div className="flex flex-col gap-3">
         <CommonCard
+          title="角色提示词"
+          subtitle="选择角色后编辑它的提示词；新对话默认使用「通用」"
+        >
+          <div className="border-t border-line-200 px-4 py-3.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-[10.5px] text-ink-400">角色</span>
+
+              {PROMPT_MODES.map(preset => (
+                <Button
+                  key={preset.key}
+                  variant={selectedMode === preset.key ? 'primary' : 'default'}
+                  className="h-7 px-2 text-[10.5px]"
+                  onClick={() => setSelectedMode(preset.key)}
+                >
+                  {preset.label}
+                </Button>
+              ))}
+            </div>
+
+            <textarea
+              rows={4}
+              value={currentPrompt}
+              placeholder="留空表示该角色不发送系统消息"
+              className="mt-2.5 w-full resize-y rounded-[9px] border border-line-200 bg-surface-base px-2.5 py-2 text-[12px] leading-[1.6] text-ink-900 outline-none transition placeholder:text-ink-400 focus:border-brand-500/65 focus:shadow-[0_0_0_3px_var(--color-brand-softer)]"
+              onChange={event => updateModePrompt(event.target.value)}
+              onBlur={() =>
+                window.api.sendState(
+                  'all',
+                  'promptModes',
+                  useStore.getState().promptModes
+                )
+              }
+            />
+
+            <p className="mt-1.5 text-[10px] leading-[1.5] text-ink-400">
+              每个角色的提示词独立保存；留空表示该角色不发送系统消息。
+            </p>
+          </div>
+        </CommonCard>
+
+        <CommonCard
           title="外观"
           subtitle="选择界面的明暗风格与显示语言"
           list={appearanceList}
@@ -221,14 +279,14 @@ export default () => {
 
         <CommonCard
           title="数据与隐私"
-          subtitle="选择界面的明暗风格与显示语言"
+          subtitle="了解本地数据与敏感信息的保存方式"
           list={dataPrivacyList}
           footer="对话内容仅在你发起请求时发送给所选的模型服务，不会经过任何中转服务器。"
         />
 
         <CommonCard
           title="备份与恢复"
-          subtitle="换机迁移时恢复模型、口令与通用设置"
+          subtitle="换机迁移时恢复模型与通用设置"
           list={backupList}
           footer="备份密码不会保存在本机；忘记密码将无法恢复该备份。"
         />
@@ -253,8 +311,8 @@ export default () => {
               </h2>
               <p className="mt-0.75 text-[10.5px] leading-[1.6] text-ink-400">
                 {backupMode === 'export'
-                  ? '备份含模型与加密口令，全部敏感内容用备份密码加密'
-                  : '恢复会覆盖本机模型与加密口令，请确认后继续'}
+                  ? '备份包含通用设置与模型，敏感内容用备份密码整体加密'
+                  : '恢复会覆盖本机的通用设置与模型，请确认后继续'}
               </p>
             </div>
 

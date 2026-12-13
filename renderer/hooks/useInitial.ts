@@ -1,6 +1,6 @@
 import { event } from '@/event'
 import { useStore } from '@/store'
-import { CHANNELS, InitialStateType } from '@types'
+import { CHANNELS, CommunicationPayload } from '@types'
 import { useTheme } from 'ono-react-element'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -27,10 +27,14 @@ export const useInitial = () => {
   })
 
   useEffect(() => {
+    // payload 是判别联合，type 与 data 一一配对，写入时不需要整体断言
+    const applyPayload = (payload: CommunicationPayload) => {
+      useStore.setState(state => ({ ...state, [payload.type]: payload.data }))
+    }
+
     const unsubscribe = window.api.onState(
       CHANNELS.ON_WINDOW_STATE,
-      ({ type, data }) =>
-        useStore.setState({ [type]: data } as Partial<InitialStateType>)
+      applyPayload
     )
 
     redirectWindow()

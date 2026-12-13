@@ -15,11 +15,24 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 
 const apiKey = 'api'
 
-// 通道参数与返回值统一由契约推导，方法体里不用再写类型
-const invoke = <C extends IpcInvokeChannel>(
+// ipcRenderer.invoke 抛出的错误会被 Electron 包上 "Error invoking remote method '<channel>':" 前缀，
+// 这里统一剥离，渲染进程只需关心主进程给出的错误信息
+const REMOTE_ERROR_PREFIX =
+  /^Error invoking remote method '[^']+': (?:Error: )?/
+
+const invoke = async <C extends IpcInvokeChannel>(
   channel: C,
   ...args: IpcInvokeMap[C]['args']
-) => ipcRenderer.invoke(channel, ...args) as Promise<IpcInvokeMap[C]['result']>
+): Promise<IpcInvokeMap[C]['result']> => {
+  try {
+    return await ipcRenderer.invoke(channel, ...args)
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : String(error ?? '请求失败')
+
+    throw new Error(message.replace(REMOTE_ERROR_PREFIX, ''))
+  }
+}
 
 const send = <C extends IpcSendChannel>(
   channel: C,

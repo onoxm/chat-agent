@@ -15,5 +15,6 @@ export const appConfigSchema = z.object({
   asideShow: z.boolean().optional(),
   asideWidth: z.number().optional(),
   asideWidthScope: z.tuple([z.number(), z.number()]).optional(),
-  alwaysOnTop: z.boolean().optional()
+  alwaysOnTop: z.boolean().optional(),
+  promptModes: z.record(z.string(), z.string()).optional()
 })

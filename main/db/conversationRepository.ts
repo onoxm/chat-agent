@@ -12,13 +12,15 @@ import { conversations, messages } from './schema'
 
 export const createConversation = async ({
   title = '新对话',
-  model = ''
+  model = '',
+  systemPrompt = ''
 }: CreateConversationParams = {}): Promise<ConversationRecord> => {
   const now = Date.now()
   const conversation: ConversationRecord = {
     id: randomUUID(),
     title,
     model,
+    systemPrompt,
     createdAt: now,
     updatedAt: now
   }

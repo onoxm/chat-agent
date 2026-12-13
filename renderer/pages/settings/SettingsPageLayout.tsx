@@ -1,6 +1,5 @@
 import { Button } from '@/components'
 import { PlusIcon } from '@phosphor-icons/react'
-import { chainClassNames } from 'ono-react-element'
 import { useTranslation } from 'react-i18next'
 
 interface SettingsPageLayoutProps {
@@ -8,25 +7,18 @@ interface SettingsPageLayoutProps {
   subtitle: string
   onAdd?: () => void
   children: React.ReactNode
-  size?: 'small' | 'large'
 }
 
 export const SettingsPageLayout = ({
   title,
   subtitle,
   onAdd,
-  children,
-  size = 'small'
+  children
 }: SettingsPageLayoutProps) => {
   const { t } = useTranslation()
 
   return (
-    <div
-      className={chainClassNames(
-        'mx-auto w-full px-7.5 pt-6.5 pb-7.5',
-        size === 'large' ? 'max-w-170' : 'max-w-155'
-      )}
-    >
+    <div className="mx-auto w-full max-w-155 px-7.5 pt-6.5 pb-7.5">
       <header className="mb-4.5 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-[18px] leading-[1.35] font-600 tracking-[-0.01em] text-ink-900">
