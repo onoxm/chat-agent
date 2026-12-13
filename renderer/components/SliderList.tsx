@@ -23,7 +23,7 @@ export const SliderList = <T extends string>({
       slider={Slider => (
         <Slider
           className="rounded-[7px] shadow-[0_1px_2px_rgba(23,26,33,0.18)]"
-          style={{ background: 'var(--color-ink-900)' }}
+          style={{ background: 'var(--color-brand-soft)' }}
         />
       )}
     >
@@ -33,7 +33,7 @@ export const SliderList = <T extends string>({
           type="button"
           className={chainClassNames(
             'flex h-6 items-center gap-1.25 px-2 text-[11px] font-500 transition-colors',
-            isActive ? 'text-surface-base' : 'text-ink-500 hover:text-ink-900'
+            isActive ? 'text-brand-700' : 'text-ink-500 hover:text-ink-900'
           )}
           onClick={() => onChange(value)}
         >

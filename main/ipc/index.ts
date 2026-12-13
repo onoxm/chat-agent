@@ -3,6 +3,7 @@ import { openDir, selectDir, windowBasicAction } from './basicAction'
 import { exportBackup, importBackup } from './backupAction'
 import {
   appendMessageAction,
+  clearConversationsAction,
   createConversationAction,
   getConversationAction,
   getStorageStatsAction,
@@ -41,5 +42,6 @@ export const ipcAction = collectIpcActions([
   getConversationAction,
   setConversationModelAction,
   setConversationVerbosityAction,
+  clearConversationsAction,
   getStorageStatsAction
 ])

@@ -79,6 +79,7 @@ const api: ElectronAPI = {
     invoke(CHANNELS.SET_CONVERSATION_MODEL, id, model),
   setConversationVerbosity: (id, verbosity) =>
     invoke(CHANNELS.SET_CONVERSATION_VERBOSITY, id, verbosity),
+  clearConversations: () => invoke(CHANNELS.CLEAR_CONVERSATIONS),
   getStorageStats: () => invoke(CHANNELS.GET_STORAGE_STATS),
 
   // 启动时需同步拿到配置，才能在建 store 时完成状态恢复

@@ -31,23 +31,13 @@ const dialogStyle = {
     '0 32px 64px -24px rgba(15, 18, 24, 0.5), 0 0 0 1px rgba(15, 18, 24, 0.04)'
 }
 
-const themeOptions: {
-  value: ThemeMode
-  label: string
-  Icon: Icon
-}[] = [
-  { value: 'light', label: '浅色', Icon: SunIcon },
-  { value: 'dark', label: '深色', Icon: MoonIcon },
-  { value: 'system', label: '跟随系统', Icon: DesktopIcon }
-]
-
 const languageOptions: { value: string; label: string }[] = [
   { value: 'zh', label: '中文' },
   { value: 'en', label: 'English' }
 ]
 
 export default () => {
-  const { i18n } = useTranslation()
+  const { i18n, t } = useTranslation()
   const { theme, language, promptModes } = useStore([
     'theme',
     'language',
@@ -59,6 +49,16 @@ export default () => {
   const [backupPassword, setBackupPassword] = useState('')
   const [backupConfirm, setBackupConfirm] = useState('')
   const [backupBusy, setBackupBusy] = useState(false)
+
+  const themeOptions: {
+    value: ThemeMode
+    label: string
+    Icon: Icon
+  }[] = [
+    { value: 'light', label: t('settingsPage.light'), Icon: SunIcon },
+    { value: 'dark', label: t('settingsPage.dark'), Icon: MoonIcon },
+    { value: 'system', label: t('settingsPage.system'), Icon: DesktopIcon }
+  ]
 
   const themeIndex = Math.max(
     0,
@@ -214,13 +214,21 @@ export default () => {
       icon: <DownloadSimpleIcon size={14} />,
       title: '导出加密备份',
       subtitle: '包含通用设置与模型，敏感内容整体加密',
-      value: <Button onClick={() => openBackup('export')}>导出</Button>
+      value: (
+        <Button onClick={() => openBackup('export')}>
+          {t('settingsPage.exportButton')}
+        </Button>
+      )
     },
     {
       icon: <UploadSimpleIcon size={14} />,
       title: '导入加密备份',
       subtitle: '输入导出时设置的备份密码即可恢复',
-      value: <Button onClick={() => openBackup('import')}>导入</Button>
+      value: (
+        <Button onClick={() => openBackup('import')}>
+          {t('settingsPage.importButton')}
+        </Button>
+      )
     }
   ]
 
@@ -372,8 +380,8 @@ export default () => {
               {backupBusy
                 ? '处理中…'
                 : backupMode === 'export'
-                  ? '导出'
-                  : '导入'}
+                  ? t('settingsPage.exportButton')
+                  : t('settingsPage.importButton')}
             </Button>
           </div>
         </Dialog>

@@ -10,8 +10,7 @@ export const resolvePath = (
 export default defineConfig({
   resolve: {
     alias: {
-      '@types': resolvePath('./types', import.meta.url),
-      '@utils': resolvePath('./utils', import.meta.url)
+      '@types': resolvePath('./types', import.meta.url)
     }
   }
 })

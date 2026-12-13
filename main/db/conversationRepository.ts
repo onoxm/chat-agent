@@ -62,13 +62,6 @@ export const listConversations = async (
     .offset(offset)
 }
 
-export const renameConversation = async (id: string, title: string) => {
-  await getDb()
-    .update(conversations)
-    .set({ title })
-    .where(eq(conversations.id, id))
-}
-
 /** 记录会话最后使用的模型，不改动 updated_at */
 export const setConversationModel = async (id: string, model: string) => {
   await getDb()
@@ -86,10 +79,6 @@ export const setConversationVerbosity = async (
     .update(conversations)
     .set({ verbosity })
     .where(eq(conversations.id, id))
-}
-
-export const deleteConversation = async (id: string) => {
-  await getDb().delete(conversations).where(eq(conversations.id, id))
 }
 
 export const listMessages = async (
@@ -132,8 +121,14 @@ export const updateMessageContent = async (id: number, content: string) => {
   await getDb().update(messages).set({ content }).where(eq(messages.id, id))
 }
 
-export const deleteMessage = async (id: number) => {
-  await getDb().delete(messages).where(eq(messages.id, id))
+/** 清空全部会话与消息，两步在同一事务内，避免只删掉一半 */
+export const clearConversations = async () => {
+  if (!hasDatabase()) return
+
+  await getDb().transaction(async tx => {
+    await tx.delete(messages)
+    await tx.delete(conversations)
+  })
 }
 
 /** 设置页存储概览：会话数、消息数与磁盘占用 */

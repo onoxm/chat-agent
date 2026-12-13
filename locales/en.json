@@ -11,7 +11,9 @@
     "darkMode": "Dark Mode",
     "lightMode": "Light Mode",
     "systemMode": "System Mode",
-    "settings": "Settings"
+    "settings": "Settings",
+    "NewChat": "New Chat",
+    "SearchChat": "Search Chat"
   },
   "chatPage": {
     "placeholder": "Send a message to ChatAgent...",
@@ -20,6 +22,9 @@
   "settingsPage": {
     "importButton": "Import",
     "exportButton": "Export",
-    "addButton": "Add"
+    "addButton": "Add",
+    "dark": "Dark",
+    "light": "Light",
+    "system": "System"
   }
 }

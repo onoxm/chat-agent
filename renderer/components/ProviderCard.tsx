@@ -1,9 +1,10 @@
 import { CheckIcon, TrashIcon } from '@phosphor-icons/react'
 import type { ModelInfo } from '@types'
-import { chainClassNames, toast, Tooltip } from 'ono-react-element'
+import { chainClassNames, toast } from 'ono-react-element'
 import { useState } from 'react'
 import { Input } from './Input'
 import { getModelBadge, getModelProvider } from './modelDisplay'
+import { Tooltip } from './Tooltip'
 
 interface ProviderCardProps {
   label: string

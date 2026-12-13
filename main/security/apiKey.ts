@@ -1,7 +1,7 @@
 import { safeStorage } from 'electron'
 
 /** 新格式前缀：密文由当前系统账户的 safeStorage（Windows DPAPI）加密 */
-export const API_KEY_PREFIX = 'ss1:'
+const API_KEY_PREFIX = 'ss1:'
 
 const isSafeStorageApiKey = (value: string) => value.startsWith(API_KEY_PREFIX)
 

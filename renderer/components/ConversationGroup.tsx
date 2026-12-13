@@ -1,4 +1,5 @@
-import { chainClassNames, Tooltip, useTruncated } from 'ono-react-element'
+import { chainClassNames, useTruncated } from 'ono-react-element'
+import { Tooltip } from './Tooltip'
 
 interface Conversation {
   id: string

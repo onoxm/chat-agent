@@ -19,7 +19,7 @@ export const AsidePanel = ({ className, children }: AsidePanelProps) => {
   return (
     <aside
       className={chainClassNames(
-        'h-full transition-[width] duration-300 overflow-hidden relative',
+        'h-full transition-[width] duration-300 overflow-hidden relative bg-surface-panel',
         asideShow ? 'border-r border-line-200' : 'border-none',
         className
       )}

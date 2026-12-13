@@ -19,12 +19,6 @@ import { useEffect, useState } from 'react'
 import { CommonCard } from './CommonCard'
 import { SettingsPageLayout } from './SettingsPageLayout'
 
-// 备份相关仍为预览数据，功能接入后替换
-const backupPreview = {
-  lastBackup: '2026-12-11 18:40',
-  backupSize: '8.2 MB'
-}
-
 const formatSize = (bytes: number) => {
   if (bytes < 1024) return { value: String(bytes), unit: 'B' }
   if (bytes < 1024 * 1024)
@@ -100,6 +94,7 @@ export default () => {
   const [stats, setStats] = useState<StorageStats | null>(null)
   const [importOpen, setImportOpen] = useState(false)
   const [clearOpen, setClearOpen] = useState(false)
+  const [clearing, setClearing] = useState(false)
   const [conflictMode, setConflictMode] = useState<ConflictMode>('skip')
 
   useEffect(() => {
@@ -139,6 +134,21 @@ export default () => {
 
   const size = formatSize(stats?.sizeBytes ?? 0)
 
+  const clearAllConversations = async () => {
+    setClearing(true)
+
+    try {
+      await window.api.clearConversations()
+      setStats(await window.api.getStorageStats())
+      setClearOpen(false)
+      toast.success('已清空全部对话')
+    } catch {
+      toast.error('清空失败，请稍后重试')
+    } finally {
+      setClearing(false)
+    }
+  }
+
   const storageList = [
     {
       icon: <DatabaseIcon size={14} />,
@@ -174,6 +184,21 @@ export default () => {
           </Button>
         </div>
       )
+    },
+    {
+      icon: <TrashIcon size={14} />,
+      title: '清空全部对话',
+      subtitle: '删除本机所有会话与消息，删除后无法恢复',
+      tone: 'danger' as const,
+      value: (
+        <Button
+          icon={TrashIcon}
+          variant="danger"
+          onClick={() => setClearOpen(true)}
+        >
+          清空
+        </Button>
+      )
     }
   ]
 
@@ -191,36 +216,6 @@ export default () => {
       value: (
         <Button icon={DownloadSimpleIcon} onClick={() => setImportOpen(true)}>
           导入
-        </Button>
-      )
-    }
-  ]
-
-  const backupList = [
-    {
-      icon: <ShieldCheckIcon size={14} />,
-      title: '自动备份',
-      subtitle: '升级数据结构前自动创建快照，保留最近 5 份',
-      value: <Tag variant="success">已开启</Tag>
-    },
-    {
-      icon: <FileIcon size={14} />,
-      title: '最近备份',
-      subtitle: `${backupPreview.lastBackup} · ${backupPreview.backupSize}`,
-      value: <Button icon={FolderOpenIcon}>打开备份目录</Button>
-    },
-    {
-      icon: <TrashIcon size={14} />,
-      title: '清空全部对话',
-      subtitle: '删除本机所有会话与消息，操作前会自动备份',
-      tone: 'danger' as const,
-      value: (
-        <Button
-          icon={TrashIcon}
-          variant="danger"
-          onClick={() => setClearOpen(true)}
-        >
-          清空
         </Button>
       )
     }
@@ -244,12 +239,6 @@ export default () => {
           subtitle="迁移或备份对话记录"
           list={transferList}
           footer="导出文件包含完整对话正文，请妥善保管；加密的 API Key 不会写入对话备份。"
-        />
-
-        <CommonCard
-          title="备份与清理"
-          subtitle="升级与清理时的自动保护"
-          list={backupList}
         />
       </div>
 
@@ -360,23 +349,16 @@ export default () => {
                 {stats?.messages ?? 0} 条消息，删除后无法从应用内恢复。
               </span>
             </p>
-
-            <p className={noteClass}>
-              <ShieldCheckIcon
-                size={13}
-                className="mt-px shrink-0 text-ink-400"
-              />
-              <span>
-                清空前会自动创建备份（{backupPreview.backupSize}
-                ），可从备份目录恢复。
-              </span>
-            </p>
           </div>
 
           <div className="flex items-center justify-end gap-2 border-t border-line-200 bg-surface-subtle px-4 py-3">
             <Button onClick={() => setClearOpen(false)}>取消</Button>
-            <Button variant="danger" onClick={() => setClearOpen(false)}>
-              确认清空
+            <Button
+              variant="danger"
+              disabled={clearing}
+              onClick={clearAllConversations}
+            >
+              {clearing ? '清空中…' : '确认清空'}
             </Button>
           </div>
         </Dialog>

@@ -11,7 +11,9 @@
     "darkMode": "深色模式",
     "lightMode": "浅色模式",
     "systemMode": "跟随系统",
-    "settings": "设置"
+    "settings": "设置",
+    "NewChat": "新对话",
+    "SearchChat": "搜索对话"
   },
   "chatPage": {
     "placeholder": "给 ChatAgent 发送消息…",
@@ -20,6 +22,9 @@
   "settingsPage": {
     "importButton": "导入",
     "exportButton": "导出",
-    "addButton": "新增"
+    "addButton": "新增",
+    "dark": "深色",
+    "light": "浅色",
+    "system": "跟随系统"
   }
 }

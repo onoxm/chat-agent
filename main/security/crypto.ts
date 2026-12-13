@@ -6,8 +6,8 @@ import {
 } from 'node:crypto'
 
 export const SALT_LEN = 16
-export const IV_LEN = 12
-export const KEY_LEN = 32
+const IV_LEN = 12
+const KEY_LEN = 32
 
 // KDF 参数随版本固化，不要运行时改动；要升级就换 AAD 版本
 // N=2^15, r=8 需要 32MiB，正好顶到 Node 默认 maxmem 上限，需显式放宽
@@ -20,7 +20,7 @@ export const deriveKey = (password: string, salt: Buffer) =>
     )
   )
 
-export interface CipherParts {
+interface CipherParts {
   iv: Buffer
   tag: Buffer
   ciphertext: Buffer

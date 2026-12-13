@@ -16,19 +16,15 @@
       "@types": ["./types"],
       "@types/*": ["./types/*"],
       "@locales/*": ["./locales/*"],
-      "@common": ["./common"],
-      "@utils": ["./utils"],
       "@/*": ["./renderer/*"]
     }
   },
   "include": [
     "main/**/*",
-    "common/**/*",
     "preload/**/*",
     "renderer/**/*",
     "types/**/*",
     "*.ts",
-    "*.mts",
-    "utils/**/*"
+    "*.mts"
   ]
 }

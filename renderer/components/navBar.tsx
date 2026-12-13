@@ -7,9 +7,10 @@ import {
   MoonIcon,
   SunIcon
 } from '@phosphor-icons/react'
-import { chainClassNames, Tooltip, type ThemeMode } from 'ono-react-element'
+import { chainClassNames, type ThemeMode } from 'ono-react-element'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router'
+import { Tooltip } from './Tooltip'
 
 interface ActionItem {
   title: string

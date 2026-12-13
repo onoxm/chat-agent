@@ -5,6 +5,7 @@ import { MagnifyingGlassIcon, PlusIcon } from '@phosphor-icons/react'
 import { chainClassNames, useKeyPress } from 'ono-react-element'
 import { useEffect, useRef, useState } from 'react'
 import { Outlet, useMatch, useNavigate } from 'react-router'
+import { useTranslation } from 'react-i18next'
 
 interface ConversationItem {
   id: string
@@ -57,6 +58,7 @@ const groupConversations = (items: ConversationRecord[]) => {
 export default () => {
   const match = useMatch('/chat/:conversationId')
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const { asideShow, asideWidth, streamingConversationId } = useStore([
     'asideWidth',
     'asideShow',
@@ -90,10 +92,13 @@ export default () => {
 
     load()
     window.addEventListener('conversations-changed', load)
+    // 设置窗口可能清空或改动了对话数据，回到聊天窗口时重新拉取
+    window.addEventListener('focus', load)
 
     return () => {
       cancelled = true
       window.removeEventListener('conversations-changed', load)
+      window.removeEventListener('focus', load)
     }
   }, [])
 
@@ -122,7 +127,7 @@ export default () => {
               className="mb-2 flex h-[38px] w-full items-center gap-2 rounded-[10px] bg-brand-solid px-2.5 text-[12.5px] font-600 text-on-brand shadow-[0_8px_18px_-10px_var(--color-brand-solid)] transition-colors hover:bg-brand-solid-hover"
             >
               <PlusIcon size={16} className="shrink-0" />
-              <span>新对话</span>
+              <span>{t('navBar.NewChat')}</span>
 
               <kbd className="ml-auto shrink-0 whitespace-nowrap rounded-[5px] bg-[rgba(255,255,255,0.18)] px-1.25 py-1 text-[10px] font-500 leading-none">
                 Ctrl N
@@ -137,7 +142,7 @@ export default () => {
                 value={search}
                 onChange={event => setSearch(event.target.value)}
                 className="min-w-0 flex-1 border-0 bg-transparent text-[12px] text-ink-900 outline-none placeholder:text-ink-400"
-                placeholder={'搜索对话'}
+                placeholder={t('navBar.SearchChat')}
               />
               <kbd className="shrink-0 whitespace-nowrap rounded-[5px] bg-surface-subtle px-1.25 py-1 text-[10px] font-500 leading-none text-ink-400">
                 Ctrl K
@@ -166,7 +171,7 @@ export default () => {
         )}
       </AsidePanel>
 
-      <div className="flex flex-col flex-1 overflow-hidden">
+      <div className="flex flex-col flex-1 overflow-hidden bg-canvas">
         <Outlet />
       </div>
     </>

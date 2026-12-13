@@ -1,5 +1,6 @@
 import {
   appendMessage,
+  clearConversations,
   createConversation,
   getConversation,
   getStorageStats,
@@ -58,6 +59,12 @@ export const setConversationVerbosityAction = defineInvokeAction(
   CHANNELS.SET_CONVERSATION_VERBOSITY,
   'main',
   (_, id, verbosity) => setConversationVerbosity(id, verbosity)
+)
+
+export const clearConversationsAction = defineInvokeAction(
+  CHANNELS.CLEAR_CONVERSATIONS,
+  'settings',
+  () => clearConversations()
 )
 
 export const getStorageStatsAction = defineInvokeAction(

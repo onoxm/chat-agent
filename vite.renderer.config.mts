@@ -22,8 +22,6 @@ export default defineConfig({
     alias: {
       '@types': resolvePath('./types', import.meta.url),
       '@locales': resolvePath('./locales', import.meta.url),
-      '@common': resolvePath('./common', import.meta.url),
-      '@utils': resolvePath('./utils', import.meta.url),
       '@': resolvePath('./renderer', import.meta.url)
     }
   }

@@ -1,0 +1,18 @@
+/* 统一 Tooltip 风格：色值全部取自 variables.css，自动跟随浅色/深色 */
+.app-tooltip.ono-tooltip {
+  max-width: 260px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--color-surface-base);
+  color: var(--color-ink-700);
+  box-shadow: 0 8px 24px -12px rgba(23, 26, 33, 0.35);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* 组件会给内容再包一层带行内加粗和内边距的 div，这里抹平以复用外层排版 */
+.app-tooltip.ono-tooltip > div:not(.ono-popover-base-arrow) {
+  padding: 0 !important;
+  font-weight: inherit !important;
+}

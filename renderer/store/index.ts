@@ -25,7 +25,7 @@ const initialState = {
 
 export type InitialStateType = typeof initialState
 
-export const pickConfig = (state: InitialStateType): ConfigPatch => {
+const pickConfig = (state: InitialStateType): ConfigPatch => {
   const patch: Record<string, unknown> = {}
 
   for (const key of CONFIG_KEYS) {

@@ -71,6 +71,10 @@ export type IpcInvokeMap = {
     args: [id: string, model: string]
     result: void
   }
+  [CHANNELS.CLEAR_CONVERSATIONS]: {
+    args: []
+    result: void
+  }
   [CHANNELS.SET_CONVERSATION_VERBOSITY]: {
     args: [id: string, verbosity: Verbosity]
     result: void
@@ -138,18 +142,18 @@ export type IpcSendActionOf<C extends IpcSendChannel> = {
   handle: (event: IpcMainEvent, ...args: IpcSendMap[C]['args']) => void
 }
 
-export type AnyIpcInvokeAction = {
+type AnyIpcInvokeAction = {
   [C in IpcInvokeChannel]: IpcInvokeActionOf<C>
 }[IpcInvokeChannel]
 
-export type AnyIpcSendAction = {
+type AnyIpcSendAction = {
   [C in IpcSendChannel]: IpcSendActionOf<C>
 }[IpcSendChannel]
 
 export type AnyIpcAction = AnyIpcInvokeAction | AnyIpcSendAction
 
 /** 已完成分组的注册表：on 对应 ipcMain.on，handle 对应 ipcMain.handle */
-export interface IpcMainActions {
+interface IpcMainActions {
   on: AnyIpcSendAction[]
   handle: AnyIpcInvokeAction[]
 }
@@ -189,6 +193,8 @@ export interface ElectronAPI {
   getConversation: (id: string) => Promise<ConversationRecord | undefined>
   setConversationModel: (id: string, model: string) => Promise<void>
   setConversationVerbosity: (id: string, verbosity: Verbosity) => Promise<void>
+  /** 清空全部会话与消息，不可恢复 */
+  clearConversations: () => Promise<void>
 
   /** 对话存储统计，用于设置页展示 */
   getStorageStats: () => Promise<StorageStats>
