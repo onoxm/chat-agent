@@ -1,10 +1,10 @@
-import { ModelInfo, Verbosity } from '@types'
+import { ModelOption, Verbosity } from '@types'
 
 export interface ChatComposerProps {
-  model: ModelInfo
+  model: ModelOption
   isStreaming: boolean
-  providers: ModelInfo[]
-  setModel: (model: ModelInfo) => void
+  providers: ModelOption[]
+  setModel: (model: ModelOption) => void
   verbosity: Verbosity
   onVerbosityChange: (verbosity: Verbosity) => void
   message: string

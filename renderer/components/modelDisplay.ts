@@ -1,11 +1,21 @@
-import type { ModelInfo } from '@types'
+import type { ModelOption, ProviderInfo } from '@types'
 
-// 未配置 apiKey 时走本地 Ollama，配置了则按 OpenAI 兼容接口解析展示名
-export const getModelProvider = (model: ModelInfo) => {
+interface ModelDisplayInfo {
+  apiKey?: string
+  url?: string
+  providerName?: string
+}
+
+// 有供应商名称时优先展示名称；未配置 apiKey 视为本地 Ollama
+export const getModelProvider = (model: ModelDisplayInfo) => {
+  const name = model.providerName?.trim()
+
+  if (name) return name
+
   if (!model.apiKey) return '本地 Ollama'
 
   try {
-    return new URL(model.url).host
+    return new URL(model.url ?? '').host
   } catch {
     return 'OpenAI 兼容接口'
   }
@@ -18,14 +28,28 @@ export const getModelBadge = (label: string) => {
   return (head || label || 'AI').slice(0, 2).toUpperCase()
 }
 
-// 判断两条模型配置是否指同一项：优先用稳定 id，旧配置退回字段比较
-export const isSameModel = (a: Partial<ModelInfo>, b: Partial<ModelInfo>) => {
-  if (a.id && b.id) return a.id === b.id
-
-  return (
-    Boolean(a.label) &&
-    a.label === b.label &&
-    a.url === b.url &&
-    a.apiKey === b.apiKey
+/** 把供应商列表摊平成聊天可选的模型列表，未命名模型不参与选择 */
+export const flattenProviders = (providers: ProviderInfo[]): ModelOption[] =>
+  providers.flatMap(provider =>
+    provider.models
+      .filter(model => Boolean(model.label))
+      .map(model => ({
+        label: model.label,
+        url: provider.url,
+        apiKey: provider.apiKey,
+        providerId: provider.id,
+        modelId: model.id,
+        providerName: provider.name
+      }))
   )
+
+interface ModelIdentity {
+  providerId?: string
+  modelId?: string
 }
+
+// 默认模型与聊天选择都按「供应商 + 模型」的稳定 id 定位
+export const isSameModel = (a: ModelIdentity, b: ModelIdentity) =>
+  Boolean(a.providerId && a.modelId) &&
+  a.providerId === b.providerId &&
+  a.modelId === b.modelId

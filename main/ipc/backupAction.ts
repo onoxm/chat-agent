@@ -5,8 +5,7 @@ import {
   type BackupEnvelope,
   type BackupPayload,
   type BackupRestoreResult,
-  type BackupSettings,
-  type ModelInfo
+  type BackupSettings
 } from '@types'
 import { randomBytes } from 'node:crypto'
 import { z } from 'zod/v4'
@@ -19,15 +18,13 @@ import {
   KDF,
   SALT_LEN
 } from '../security'
-import { configStore } from '../store'
+import { configStore, normalizeDefaultProvider } from '../store'
 import { defineInvokeAction } from './define'
 import { readJsonFromDialog, writeJsonByDialog } from './fileDialog'
-import { appConfigSchema, modelSchema, providersSchema } from './schemas'
+import { appConfigSchema, defaultRefSchema, providersSchema } from './schemas'
 
 /** 备份包专用 AAD，避免与其他密文混用 */
 const BACKUP_AAD = 'backup-v1'
-
-const emptyModel: ModelInfo = { label: '', url: '', apiKey: '' }
 
 const backupEnvelopeSchema = z.object({
   kind: z.literal(BACKUP_KIND),
@@ -53,7 +50,7 @@ const backupEnvelopeSchema = z.object({
 
 const backupPayloadSchema = z.object({
   providers: providersSchema,
-  defaultModel: modelSchema
+  defaultProvider: defaultRefSchema
 })
 
 export const exportBackup = defineInvokeAction(
@@ -71,9 +68,7 @@ export const exportBackup = defineInvokeAction(
       asideWidth,
       asideWidthScope,
       alwaysOnTop,
-      promptModes,
-      providers,
-      defaultModel
+      promptModes
     } = configStore.store
 
     const settings: BackupSettings = {
@@ -86,27 +81,26 @@ export const exportBackup = defineInvokeAction(
       promptModes
     }
 
-    const parsedProviders = providersSchema.safeParse(providers)
+    const parsedProviders = providersSchema.safeParse(
+      configStore.get('providers')
+    )
 
     if (!parsedProviders.success) throw new Error('模型配置结构不正确')
 
     // 备份包内保存明文 Key，再由备份密码整体加密；换机后与本机 DPAPI 无关
-    const plainProviders = parsedProviders.data.map(model => ({
-      ...model,
-      apiKey: decryptApiKey(model.apiKey)
+    const plainProviders = parsedProviders.data.map(provider => ({
+      ...provider,
+      apiKey: decryptApiKey(provider.apiKey)
     }))
 
-    const parsedDefaultModel = modelSchema.safeParse(defaultModel)
-    const plainDefaultModel = parsedDefaultModel.success
-      ? {
-          ...parsedDefaultModel.data,
-          apiKey: decryptApiKey(parsedDefaultModel.data.apiKey)
-        }
-      : (plainProviders[0] ?? emptyModel)
+    const defaultProvider = normalizeDefaultProvider(
+      configStore.get('defaultProvider'),
+      parsedProviders.data
+    )
 
     const payload: BackupPayload = {
       providers: plainProviders,
-      defaultModel: plainDefaultModel
+      defaultProvider
     }
 
     const salt = randomBytes(SALT_LEN)
@@ -191,29 +185,22 @@ export const importBackup = defineInvokeAction(
     // 备份包内是明文 Key，导入后用本机 DPAPI 重新加密
     const toCipher = (value: string) => (value ? encryptApiKey(value) : '')
 
-    const providers = payload.providers.map(model => ({
-      ...model,
-      apiKey: toCipher(model.apiKey)
+    const providers = payload.providers.map(provider => ({
+      ...provider,
+      apiKey: toCipher(provider.apiKey)
     }))
 
-    const exists = providers.some(
-      model =>
-        model.label === payload.defaultModel.label &&
-        model.url === payload.defaultModel.url
+    const defaultProvider = normalizeDefaultProvider(
+      payload.defaultProvider,
+      providers
     )
-    const defaultModel = exists
-      ? {
-          ...payload.defaultModel,
-          apiKey: toCipher(payload.defaultModel.apiKey)
-        }
-      : (providers[0] ?? emptyModel)
 
-    configStore.set({ providers, defaultModel })
+    configStore.set({ providers, defaultProvider })
 
     return {
       settings: parsed.data.settings,
       providers,
-      defaultModel
+      defaultProvider
     } satisfies BackupRestoreResult
   }
 )

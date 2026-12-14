@@ -74,7 +74,7 @@ export const ChatComposer = ({
 
           <button
             className="cursor-pointer p-2 bg-brand-solid text-white rounded-lg hover:bg-brand-solid-hover shadow-sendButton disabled:opacity-60 disabled:cursor-not-allowed active:transform-scale-96 transition-bg transition-transform duration-160"
-            onClick={onSend}
+            onClick={() => onSend()}
             disabled={isStreaming || !message}
           >
             <ArrowUpIcon size={16} />

@@ -1,6 +1,6 @@
 import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron'
 import type { InitialStateType } from '@/store'
-import type { ChatRequestOptions, ChatRequestPayload } from './agent'
+import type { ChatError, ChatRequestOptions, ChatRequestPayload } from './agent'
 import { CHANNELS } from './channel'
 import type { CommunicationPayload, CommunicationType } from './communication'
 import type { BackupRestoreResult, ConfigPatch } from './config'
@@ -214,6 +214,6 @@ export interface ElectronAPI {
     options: ChatRequestPayload,
     onChunk: (content: string) => void,
     onDone?: () => void,
-    onError?: (message: string) => void
+    onError?: (error: ChatError) => void
   ) => () => void
 }

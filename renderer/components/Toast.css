@@ -1,0 +1,41 @@
+/* 覆盖库自带的白色小卡片，统一成本项目的浮层风格。
+   库的容器实际 id 是 ono-toast（官方 CSS 里的 #ono-toast-root 并未命中），
+   这里用双类名提高优先级，不依赖容器 id，也不受样式加载顺序影响 */
+.app-toast.app-toast {
+  gap: 7px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-line-200);
+  border-radius: 10px;
+  background-color: var(--color-surface-base);
+  box-shadow: 0 12px 26px -14px rgba(23, 26, 33, 0.45);
+}
+
+.app-toast.app-toast .icon {
+  display: flex;
+  flex: none;
+}
+
+/* 库内图标是 24px 且颜色写死在 svg 上，这里统一尺寸并按语义色覆盖 */
+.app-toast.app-toast .icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.app-toast.app-toast-success .icon svg {
+  fill: var(--color-success-600);
+}
+
+.app-toast.app-toast-error .icon svg {
+  fill: var(--color-danger-600);
+}
+
+.app-toast.app-toast-warning .icon svg {
+  fill: var(--color-warn-600);
+}
+
+.app-toast.app-toast p {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--color-ink-900);
+}

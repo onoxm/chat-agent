@@ -12,7 +12,7 @@ export const CONFIG_KEYS = [
   'asideWidthScope',
   'alwaysOnTop',
   'promptModes',
-  'defaultModel',
+  'defaultProvider',
   'providers',
   'conversationsDataPath'
 ] as const
@@ -27,11 +27,12 @@ export type BackupSettings = Omit<ConfigPatch, 'conversationsDataPath'>
 /** 备份包中加密的内容，apiKey 为明文（整块由备份密码加密） */
 export interface BackupPayload {
   providers: ConfigState['providers']
-  defaultModel: ConfigState['defaultModel']
+  defaultProvider: ConfigState['defaultProvider']
 }
 
 export const BACKUP_KIND = 'chat-agent-backup'
-export const BACKUP_VERSION = 1
+/** 模型配置为「供应商 + 多个模型」的两级结构 */
+export const BACKUP_VERSION = 2
 
 export interface BackupEnvelope {
   kind: typeof BACKUP_KIND
@@ -59,5 +60,5 @@ export interface BackupEnvelope {
 export interface BackupRestoreResult {
   settings: BackupSettings
   providers: ConfigState['providers']
-  defaultModel: ConfigState['defaultModel']
+  defaultProvider: ConfigState['defaultProvider']
 }

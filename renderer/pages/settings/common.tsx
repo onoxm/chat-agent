@@ -1,5 +1,5 @@
-import { Button, Input, SliderList, Tag } from '@/components'
-import { getModePrompt, PROMPT_MODES } from '@/constants/promptModes'
+import { Button, Input, SliderList, Tag, toast } from '@/components'
+import { getModePrompt, PROMPT_MODES } from '@/constants'
 import { useStore } from '@/store'
 import {
   CheckCircleIcon,
@@ -14,7 +14,7 @@ import {
   type Icon
 } from '@phosphor-icons/react'
 import { type InitialStateType, type PromptModeKey } from '@types'
-import { Dialog, toast, type ThemeMode } from 'ono-react-element'
+import { Dialog, type ThemeMode } from 'ono-react-element'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CommonCard } from './CommonCard'
@@ -109,7 +109,7 @@ export default () => {
   }
 
   const broadcastList = {
-    result: ['defaultModel', 'providers'] as const,
+    result: ['defaultProvider', 'providers'] as const,
     settings: [
       'theme',
       'language',
@@ -143,7 +143,7 @@ export default () => {
           useStore.setState({
             ...result.settings,
             providers: result.providers,
-            defaultModel: result.defaultModel
+            defaultProvider: result.defaultProvider
           })
 
           // 广播给其它窗口，让设置与模型立即生效

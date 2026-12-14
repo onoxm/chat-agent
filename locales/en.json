@@ -1,7 +1,7 @@
 {
   "window": {
-    "alwaysOnTop": "Always on top",
-    "alwaysOnBottom": "Always on bottom",
+    "alwaysOnTop": "Pin",
+    "alwaysOnBottom": "Unpin",
     "minimize": "Minimize",
     "maximize": "Maximize",
     "close": "Close"

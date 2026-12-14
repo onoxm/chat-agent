@@ -1,14 +1,14 @@
 import { CaretDownIcon, CheckIcon } from '@phosphor-icons/react'
-import { ModelInfo } from '@types'
+import type { ModelOption } from '@types'
 import { chainClassNames, OnoSelect } from 'ono-react-element'
 import { useMemo } from 'react'
-import { getModelBadge, getModelProvider } from './modelDisplay'
+import { getModelBadge, getModelProvider, isSameModel } from './modelDisplay'
 
 interface ProviderSelectProps {
-  providers: ModelInfo[]
-  model: ModelInfo
+  providers: ModelOption[]
+  model: ModelOption
   disabled?: boolean
-  onChange: (model: ModelInfo) => void
+  onChange: (model: ModelOption) => void
 }
 
 export const ProviderSelect = ({
@@ -26,7 +26,7 @@ export const ProviderSelect = ({
     <OnoSelect
       options={options}
       value={model}
-      compare={(a, b) => a.label === b.label}
+      compare={(a, b) => isSameModel(a, b)}
       disabled={disabled}
       isShowArrow={false}
       placement="top-start"

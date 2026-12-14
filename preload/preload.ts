@@ -100,7 +100,7 @@ const api: ElectronAPI = {
       remove()
 
       if (payload.type === 'done') onDone?.()
-      else onError?.(payload.message)
+      else onError?.(payload)
     }
 
     const remove = () =>

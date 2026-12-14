@@ -1,4 +1,4 @@
-import { Button, SliderList, Tag } from '@/components'
+import { Button, SliderList, Tag, toast } from '@/components'
 import { useStore } from '@/store'
 import type { StorageStats } from '@types'
 import {
@@ -14,7 +14,7 @@ import {
   WarningIcon,
   XIcon
 } from '@phosphor-icons/react'
-import { Dialog, toast } from 'ono-react-element'
+import { Dialog } from 'ono-react-element'
 import { useEffect, useState } from 'react'
 import { CommonCard } from './CommonCard'
 import { SettingsPageLayout } from './SettingsPageLayout'

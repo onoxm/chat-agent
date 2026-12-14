@@ -1,4 +1,4 @@
-import type { PromptMode } from '@/constants/promptModes'
+import type { PromptMode } from '@/constants'
 import {
   CheckCircleIcon,
   CodeIcon,

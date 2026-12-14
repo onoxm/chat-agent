@@ -2,7 +2,8 @@ import { defineGlobalState, defineMiddleware } from '@onoxm/react-tools'
 import {
   CONFIG_KEYS,
   type ConfigPatch,
-  type ModelInfo,
+  type ProviderInfo,
+  type ProviderModelRef,
   type PromptModeKey
 } from '@types'
 import type { ThemeMode } from 'ono-react-element'
@@ -16,8 +17,8 @@ const initialState = {
   alwaysOnTop: false,
   promptModes: {} as Partial<Record<PromptModeKey, string>>,
   maximized: false,
-  defaultModel: {} as ModelInfo,
-  providers: [] as ModelInfo[],
+  defaultProvider: {} as ProviderModelRef,
+  providers: [] as ProviderInfo[],
   conversationsDataPath: '',
   /** 正在流式输出的会话 id，仅供界面展示，不持久化 */
   streamingConversationId: ''
