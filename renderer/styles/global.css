@@ -28,6 +28,157 @@ html {
   cursor: not-allowed;
 }
 
+/* ============ Markdown 正文 ============ */
+/* 渲染库是 headless 的，排版全部由这里的令牌驱动，深浅模式自动跟随 */
+.md-body {
+  color: var(--color-ink-700);
+  font-size: 13px;
+  line-height: 1.85;
+  word-break: break-word;
+}
+
+/* 全局 * 关掉了选中，这里整棵子树要显式恢复，否则内容无法复制 */
+.md-body,
+.md-body * {
+  user-select: text;
+}
+
+/* 顶层用 flex + gap 控制块间距，避免各块 margin 折叠带来的不统一 */
+.md-body > div {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.md-body :where(p, ul, ol, blockquote, pre, table, h1, h2, h3, h4, h5, h6) {
+  margin: 0;
+}
+
+.md-body h1,
+.md-body h2,
+.md-body h3,
+.md-body h4,
+.md-body h5,
+.md-body h6 {
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--color-ink-900);
+}
+
+.md-body h1 {
+  font-size: 16px;
+}
+.md-body h2 {
+  font-size: 15px;
+}
+.md-body h3 {
+  font-size: 14px;
+}
+.md-body h4,
+.md-body h5,
+.md-body h6 {
+  font-size: 13px;
+}
+
+.md-body a {
+  color: var(--color-brand-500);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.md-body strong {
+  font-weight: 600;
+  color: var(--color-ink-900);
+}
+
+.md-body ul,
+.md-body ol {
+  padding-left: 1.4em;
+}
+
+.md-body ul {
+  list-style: disc;
+}
+
+.md-body ol {
+  list-style: decimal;
+}
+
+.md-body li + li {
+  margin-top: 2px;
+}
+
+.md-body blockquote {
+  border-left: 2px solid var(--color-line-300);
+  padding-left: 12px;
+  color: var(--color-ink-500);
+}
+
+.md-body code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--color-surface-subtle);
+  color: var(--color-ink-900);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.92em;
+}
+
+/* 正在流式输出且围栏未闭合的代码块还没写完，先隐藏复制按钮 */
+.md-body[data-open-fence] > div > :last-child .code-copy {
+  display: none;
+}
+
+.md-body pre {
+  padding: 12px 14px;
+  border-radius: 10px;
+  /* 深浅模式下都是近似底色，加一圈描边把代码块和页面背景区分开 */
+  border: 1px solid var(--color-line-300);
+  /* shiki 会给 pre 写内联背景色，这里统一压回暗色令牌 */
+  background: var(--color-code-bg) !important;
+  color: var(--color-code-ink);
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-x: auto;
+}
+
+/* 代码块内部的行内样式要清掉，否则背景和字体会叠加 */
+.md-body pre code {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+}
+
+.md-body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.md-body th,
+.md-body td {
+  padding: 6px 10px;
+  border: 1px solid var(--color-line-200);
+  text-align: left;
+}
+
+.md-body th {
+  background: var(--color-surface-subtle);
+  font-weight: 600;
+  color: var(--color-ink-900);
+}
+
+.md-body hr {
+  border: 0;
+  border-top: 1px solid var(--color-line-200);
+}
+
+.md-body img {
+  max-width: 100%;
+  border-radius: 8px;
+}
+
 /* ============ 设置页内容区 ============ */
 .settings-main {
   background:

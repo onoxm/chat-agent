@@ -21,6 +21,7 @@ export const CHANNELS = {
 
   OPEN_DIR: 'open-dir',
   SELECT_DIR: 'select-dir',
+  OPEN_EXTERNAL: 'open-external',
 
   LIST_CONVERSATIONS: 'list-conversations',
   CREATE_CONVERSATION: 'create-conversation',

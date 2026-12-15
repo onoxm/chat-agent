@@ -67,6 +67,7 @@ const api: ElectronAPI = {
 
   openDir: path => invoke(CHANNELS.OPEN_DIR, path),
   selectDir: path => invoke(CHANNELS.SELECT_DIR, path),
+  openExternal: url => invoke(CHANNELS.OPEN_EXTERNAL, url),
 
   listConversations: () => invoke(CHANNELS.LIST_CONVERSATIONS),
   createConversation: params => invoke(CHANNELS.CREATE_CONVERSATION, params),

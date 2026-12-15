@@ -36,6 +36,29 @@ export const selectDir = defineInvokeAction(
   }
 )
 
+/** 只允许在系统浏览器打开的协议，避免 file:// 等协议被模型输出利用 */
+const ALLOWED_PROTOCOLS = ['http:', 'https:', 'mailto:']
+
+export const openExternal = defineInvokeAction(
+  CHANNELS.OPEN_EXTERNAL,
+  'global',
+  async (_, url) => {
+    let protocol: string
+
+    try {
+      protocol = new URL(url).protocol
+    } catch {
+      throw new Error('链接格式不正确')
+    }
+
+    if (!ALLOWED_PROTOCOLS.includes(protocol)) {
+      throw new Error('不支持的链接协议')
+    }
+
+    await shell.openExternal(url)
+  }
+)
+
 /** 每个窗口动作的处理，新增动作时只在这里补一条，不用改控制流 */
 const windowActionHandlers: Record<
   WindowAction,

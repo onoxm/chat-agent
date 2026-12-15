@@ -10,4 +10,6 @@ export interface ChatComposerProps {
   message: string
   onMessageChange: (value: string) => void
   onSend: () => void
+  /** 生成中点击停止按钮 */
+  onStop: () => void
 }

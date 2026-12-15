@@ -10,7 +10,8 @@ export const ChatComposerWrap = ({
   onVerbosityChange,
   message,
   onMessageChange,
-  onSend
+  onSend,
+  onStop
 }: ChatComposerProps) => {
   return (
     <div className="w-full flex flex-col justify-center items-center gap-2 pt-2.5 pb-4.5">
@@ -22,6 +23,7 @@ export const ChatComposerWrap = ({
         onMessageChange={onMessageChange}
         providers={providers}
         onSend={onSend}
+        onStop={onStop}
         verbosity={verbosity}
         onVerbosityChange={onVerbosityChange}
       />

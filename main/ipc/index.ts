@@ -1,5 +1,10 @@
 import { cancelChat, chatWithAgent } from '../agnet'
-import { openDir, selectDir, windowBasicAction } from './basicAction'
+import {
+  openDir,
+  openExternal,
+  selectDir,
+  windowBasicAction
+} from './basicAction'
 import { exportBackup, importBackup } from './backupAction'
 import {
   appendMessageAction,
@@ -34,6 +39,7 @@ export const ipcAction = collectIpcActions([
   importBackup,
   openDir,
   selectDir,
+  openExternal,
   listConversationsAction,
   createConversationAction,
   listConversationMessagesAction,

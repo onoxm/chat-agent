@@ -43,6 +43,10 @@ export type IpcInvokeMap = {
     /** 空串表示用户取消 */
     result: string
   }
+  [CHANNELS.OPEN_EXTERNAL]: {
+    args: [url: string]
+    result: void
+  }
   [CHANNELS.LIST_CONVERSATIONS]: {
     args: []
     result: ConversationRecord[]
@@ -182,6 +186,8 @@ export interface ElectronAPI {
   openDir: (path: string) => Promise<string>
   /** 选择目录（传空串时默认定位到桌面），返回空串表示取消 */
   selectDir: (path: string) => Promise<string>
+  /** 用系统默认浏览器打开外链，仅放行 http/https/mailto */
+  openExternal: (url: string) => Promise<void>
 
   listConversations: () => Promise<ConversationRecord[]>
   createConversation: (

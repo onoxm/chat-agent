@@ -391,6 +391,28 @@ export default () => {
     )
   }
 
+  // 生成中主动停止：中断推理，已收到的分片照常落库
+  const handleStop = () => {
+    cancelStreamRef.current?.()
+    cancelStreamRef.current = null
+    flushPendingMessage()
+    streamingConversationRef.current = null
+    useStore.setState({ streamingConversationId: '' })
+    setIsStreaming(false)
+
+    setMessages(prev => {
+      const next = [...prev]
+      const last = next[next.length - 1]
+
+      if (last?.role === 'assistant' && last.status === 'streaming') {
+        next[next.length - 1] = { ...last, status: 'canceled' }
+      }
+
+      return next
+    })
+    notifyConversationsChanged()
+  }
+
   // 重新生成：去掉失败的 assistant 消息，用上一条用户消息重新提问
   const handleRetry = (index: number) => {
     const question = messages
@@ -424,7 +446,6 @@ export default () => {
         <MessageList
           messages={messages}
           modelLabel={model.label}
-          isStreaming={isStreaming}
           onResetValue={handleResetValue}
           onRetry={handleRetry}
         />
@@ -438,6 +459,7 @@ export default () => {
         onMessageChange={setValue}
         providers={flattenProviders(providers)}
         onSend={handleSendMessage}
+        onStop={handleStop}
         verbosity={verbosity}
         onVerbosityChange={handleVerbosityChange}
       />

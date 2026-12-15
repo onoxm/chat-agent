@@ -1,4 +1,4 @@
-import { ArrowUpIcon } from '@phosphor-icons/react'
+import { ArrowUpIcon, StopIcon } from '@phosphor-icons/react'
 import { Verbosity } from '@types'
 import { chainClassNames } from 'ono-react-element'
 import { useState } from 'react'
@@ -21,7 +21,8 @@ export const ChatComposer = ({
   onVerbosityChange,
   message,
   onMessageChange,
-  onSend
+  onSend,
+  onStop
 }: ChatComposerProps) => {
   const { t } = useTranslation()
 
@@ -39,6 +40,7 @@ export const ChatComposer = ({
       <textarea
         className="w-full min-h-[55px] max-h-[132px] px-1 pt-[3px] pb-[7px] text-[13.5px] leading-[1.65] text-ink-900 placeholder:text-ink-400 bg-transparent outline-none field-sizing-content resize-none"
         placeholder={t('chatPage.placeholder')}
+        spellCheck={false}
         value={message}
         onChange={e => onMessageChange(e.target.value)}
         onFocus={() => setFocus(true)}
@@ -73,11 +75,17 @@ export const ChatComposer = ({
           <p className="text-2.625 text-ink-400">Enter {t('chatPage.send')}</p>
 
           <button
+            type="button"
+            aria-label={isStreaming ? '停止生成' : '发送'}
             className="cursor-pointer p-2 bg-brand-solid text-white rounded-lg hover:bg-brand-solid-hover shadow-sendButton disabled:opacity-60 disabled:cursor-not-allowed active:transform-scale-96 transition-bg transition-transform duration-160"
-            onClick={() => onSend()}
-            disabled={isStreaming || !message}
+            onClick={() => (isStreaming ? onStop() : onSend())}
+            disabled={!isStreaming && !message}
           >
-            <ArrowUpIcon size={16} />
+            {isStreaming ? (
+              <StopIcon size={16} weight="fill" />
+            ) : (
+              <ArrowUpIcon size={16} />
+            )}
           </button>
         </div>
       </div>

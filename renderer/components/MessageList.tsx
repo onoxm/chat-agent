@@ -7,6 +7,7 @@ import {
 } from '@phosphor-icons/react'
 import type { ChatError, ChatErrorCode, Message } from '@types'
 import { useEffect, useRef, useState } from 'react'
+import { MessageMarkdown } from './MessageMarkdown'
 import { toast } from './Toast'
 
 /** 消息额外带上时间、生成模型与执行状态，用于分支渲染 */
@@ -21,7 +22,6 @@ interface MessageListProps {
   messages: ChatMessage[]
   /** 历史消息没有记录模型时的回退展示 */
   modelLabel: string
-  isStreaming: boolean
   /** 点击错误卡片里的「重新生成」，参数为该条消息的下标 */
   onRetry?: (index: number) => void
   /** 把该条消息内容填回输入框 */
@@ -88,7 +88,6 @@ const ErrorBlock = ({
 export const MessageList = ({
   messages,
   modelLabel,
-  isStreaming,
   onRetry,
   onResetValue
 }: MessageListProps) => {
@@ -151,7 +150,6 @@ export const MessageList = ({
         <div className="mx-auto flex w-full max-w-[720px] flex-col">
           {messages.map(
             ({ role, content, createdAt, model, status, error }, i) => {
-              const isLast = i === messages.length - 1
               const isThinking =
                 role === 'assistant' && !content && status === 'streaming'
               // 历史消息没有记录模型时回退到当前选择，避免胶囊空着
@@ -219,13 +217,10 @@ export const MessageList = ({
                     </div>
                   ) : (
                     Boolean(content) && (
-                      <div className="whitespace-pre-wrap wrap-break-word select-text text-[13px] leading-[1.85] text-ink-700">
-                        {content}
-
-                        {isStreaming && isLast && !failed && (
-                          <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse rounded-[2px] bg-brand-500" />
-                        )}
-                      </div>
+                      <MessageMarkdown
+                        content={content}
+                        streaming={status === 'streaming'}
+                      />
                     )
                   )}
 
@@ -242,7 +237,7 @@ export const MessageList = ({
                     </p>
                   )}
 
-                  {canCopy && (
+                  {canCopy && status !== 'streaming' && (
                     <div className="mt-2 flex items-center">
                       <button
                         type="button"
